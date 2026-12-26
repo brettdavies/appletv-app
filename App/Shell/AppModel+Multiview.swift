@@ -99,10 +99,20 @@ extension AppModel {
     setScreen(.multiview(.live(soundOn: multiview.soundID)))
   }
 
+  /// The viewer's own arrangement, with what is left of it.
+  func arrangement(live: [Video]) -> MultiviewSession? {
+    services.catalog.state.catalog.flatMap { keptSplit?.restored(live: live, in: $0) }
+  }
+
+  func topLine(live: [Video], nextLaunch: TopLineContent.First?, hasVideos: Bool) -> TopLineContent {
+    GalleryRules.topLine(
+      live: live, nextLaunch: nextLaunch, hasVideos: hasVideos, hasArrangement: arrangement(live: live) != nil
+    )
+  }
+
   /// From the player, only an arrangement that holds its video.
   private func keptSession(for video: Video, live: [Video]) -> MultiviewSession? {
-    guard let catalog = services.catalog.state.catalog, var kept = keptSplit?.restored(live: live, in: catalog)
-    else { return nil }
+    guard var kept = arrangement(live: live) else { return nil }
     guard case .player = screen else { return kept }
     guard kept.index(of: video.id) != nil else { return nil }
     kept.hear(video.id)

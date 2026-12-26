@@ -91,7 +91,7 @@ struct GalleryScreen: View {
     Group {
       if !isDimmed {
         GalleryTopLine(
-          wanted: GalleryRules.topLine(live: live, nextLaunch: nextLaunch, hasVideos: hero != nil),
+          wanted: model.topLine(live: live, nextLaunch: nextLaunch, hasVideos: hero != nil),
           focus: $focused,
           onNextLaunch: { model.handle(.countdown(launchID: $0)) },
           onWatchLive: { if let request = AppRequest.watchLive(live) { model.handle(request) } },

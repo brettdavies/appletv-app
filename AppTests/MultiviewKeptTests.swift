@@ -58,6 +58,16 @@ final class MultiviewKeptTests: XCTestCase {
     XCTAssertEqual(pictures(fixture), ["v2"])
   }
 
+  func testWithTwoLiveTheGalleryKeepsItsMultiviewButtonWhileTheArrangementCanComeBack() async throws {
+    let fixture = try await arranged()
+    func hasButton(_ ids: String...) throws -> Bool {
+      try fixture.model.topLine(live: ids.map { try video($0, in: fixture) }, nextLaunch: nil, hasVideos: true).hasMultiview
+    }
+    XCTAssertTrue(try hasButton("v1", "v2"), "nothing leads back to the arrangement")
+    await publish([Feed.live("new", minutesAgo: 1), Feed.live("v1", minutesAgo: 10)], to: fixture)
+    XCTAssertFalse(try hasButton("new", "v1"), "the button opens what Watch Live opens")
+  }
+
   func testFromThePlayerOnlyAnArrangementWithItsVideoComesBack() async throws {
     let fixture = try await arranged()
     let (v1, other) = try (video("v1", in: fixture), Video.recorded)
