@@ -2,6 +2,7 @@ import AdAstraCore
 import SwiftUI
 
 struct AllVideosScreen: View {
+  private static let headerID = "header"
   private static let noticeID = LaunchMenus.idPrefix + "live"
 
   let model: AppModel
@@ -59,6 +60,7 @@ struct AllVideosScreen: View {
           onNoticeButton: { await services.perform($0) }, onSearch: { model.handle(.search) },
           onRightOfSearch: { if showsNotice(live) { focused = Self.noticeID } }
         )
+        .id(Self.headerID)
         AllVideosGrid(
           groups: groups, isDimmed: isDimmed, now: now, calendar: calendar, places: services.savedPlaces,
           returnTarget: target, focus: $focused, onAppearing: focusIfReturning, onSelect: { play($0) }
@@ -74,10 +76,6 @@ struct AllVideosScreen: View {
     )
     .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < 1 } action: { _, new in
       atTop = new
-    }
-    // The lazy grid only estimates the height of what it has not drawn, so a jump to the top can stop above it.
-    .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < -1 } action: { _, isPastTop in
-      if isPastTop { position.scrollTo(y: 0) }
     }
     .overlay(alignment: .topTrailing) { liveNotice(live) }
     .background(Palette.nearBlack.ignoresSafeArea())
@@ -148,7 +146,8 @@ struct AllVideosScreen: View {
       focused: focused, groups: groups, columns: AllVideosGrid.columnCount(for: textSize), hasYearMenu: hasYearMenu
     )
     guard destination == .top else { return model.handle(.gallery(focus: .allVideos)) }
-    withTransaction(Transaction(animation: nil)) { position.scrollTo(edge: .top) }
+    // The lazy grid only estimates the height of what it has not drawn, so a jump to the top edge can stop above it.
+    withTransaction(Transaction(animation: nil)) { position.scrollTo(id: Self.headerID, anchor: .top) }
     lastStill = nil
     focused = LaunchMenus.yearID
   }

@@ -26,9 +26,10 @@ enum HelpText {
   ]
 }
 
-/// One focus item, so that Back is heard and Right reaches the live notice.
+/// One focus item, so that Back is heard, Right reaches the live notice, and VoiceOver reads every line.
 struct HelpPage: View {
   static let width: CGFloat = 1300
+  static let largestTextWidth: CGFloat = 1760
 
   @ScaledMetric(relativeTo: .callout) private var symbolWidth: CGFloat = 56
   @Environment(\.dynamicTypeSize) private var textSize
@@ -50,14 +51,17 @@ struct HelpPage: View {
       }
     }
     .foregroundStyle(Palette.coolWhite)
-    .frame(maxWidth: Self.width, maxHeight: .infinity, alignment: .topLeading)
+    .frame(
+      maxWidth: textSize.isAccessibilitySize ? Self.largestTextWidth : Self.width, maxHeight: .infinity,
+      alignment: .topLeading
+    )
     .padding(.leading, StillRow.margin)
     .padding(.vertical, 60)
     .ignoresSafeArea()
+    .accessibilityElement(children: .combine)
     .focusable()
     .focused($isFocused)
     .onAppear { isFocused = true }
-    .accessibilityElement(children: .contain)
     .accessibilityIdentifier("helpPage")
   }
 }

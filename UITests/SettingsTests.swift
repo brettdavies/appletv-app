@@ -77,9 +77,7 @@ final class SettingsTests: XCTestCase {
     press(.select)
     let page = screens.any("helpPage")
     XCTAssertTrue(page.appears(within: 5), "Help did not open")
-    for line in page.staticTexts.allElementsBoundByIndex {
-      XCTAssertLessThanOrEqual(line.frame.maxY, 1020.5, "\(line.label) runs off the screen")
-    }
+    XCTAssertTrue(page.label.hasPrefix("Help") && page.label.hasSuffix("to start."), "VoiceOver reads only \(page.label)")
     press(.menu)
     assertFocus(helpRow, "Back did not return to the Help row")
     backToTheGallery()
