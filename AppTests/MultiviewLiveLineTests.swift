@@ -100,16 +100,27 @@ final class MultiviewLiveLineTests: XCTestCase {
     XCTAssertNil(rig.model.liveLine)
   }
 
-  func testWithFourPicturesTheLineCountsThePressesFromWhereFocusIs() async throws {
+  func testWithFourPicturesTheLineNamesThePressThatLeavesTheSoundAlone() async throws {
     let rig = try await started(4)
     await goesLive(rig, [("new", 0.5)], showing: 4)
-    XCTAssertEqual(rig.model.liveWords, "Title new is live. Press Down twice to see it.")
-    XCTAssertEqual(rig.spoken.last, "Title new is live. Press Down twice to see it.")
+    XCTAssertEqual(rig.model.liveWords, "Title new is live. Press Up to see it.")
+    XCTAssertEqual(rig.spoken.last, "Title new is live. Press Up to see it.")
     rig.model.moved(to: "v3")
     XCTAssertEqual(rig.model.liveWords, "Title new is live. Press Down to see it.")
     rig.model.liveLine = nil
     XCTAssertEqual(rig.model.moreLine, "1 more broadcast is live. Press Down to see it.")
     rig.model.moved(to: "v1")
-    XCTAssertEqual(rig.model.moreLine, "1 more broadcast is live. Press Down twice to see it.")
+    XCTAssertEqual(rig.model.moreLine, "1 more broadcast is live. Press Up to see it.")
+  }
+
+  func testUpFromAnUpperPictureOpensTheControlsOnTheBroadcastTheLineNamesAndLeavesTheSound() async throws {
+    let rig = try await started(4)
+    rig.model.upPressed(on: "v1")
+    XCTAssertFalse(rig.model.controls.isOpen, "Up opened the controls with nothing to see")
+    await goesLive(rig, [("new", 0.5)], showing: 4)
+    rig.model.upPressed(on: "v1")
+    XCTAssertTrue(rig.model.controls.isOpen)
+    XCTAssertEqual(rig.model.focusRequest?.target, .row("new"))
+    XCTAssertEqual(rig.model.soundID, "v1")
   }
 }

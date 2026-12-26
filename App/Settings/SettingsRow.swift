@@ -5,6 +5,7 @@ struct SettingsRowStyle: ButtonStyle {
 
   func makeBody(configuration: Configuration) -> some View {
     SettingsRowBody(label: configuration.label)
+      .pressDip(configuration.isPressed)
   }
 }
 

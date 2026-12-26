@@ -21,6 +21,19 @@ final class LaunchDateTextTests: XCTestCase {
     XCTAssertEqual(launch.plannedLine(now: NextFixture.now, calendar: chicago), "Planned for today at 2:02 PM")
   }
 
+  func testTheShortButtonHasTheTimeWithoutNextLaunch() {
+    func short(_ next: NextLaunch) -> String? {
+      next.buttonText(now: NextFixture.now, calendar: NextFixture.calendar(), isShort: true)
+    }
+    XCTAssertEqual(short(next(planned: "2026-12-23T20:02:00Z")), "Today at 2:02 PM")
+    XCTAssertEqual(short(next(planned: "2026-12-27T15:20:00Z")), "December 27, 9:20 AM")
+    for (status, words) in [(LaunchStatus.holding, "Launch on hold"), (.scrubbed, "Launch called off")] {
+      var file = NextFixture.scheduled(ahead: 600)
+      file.status = status
+      XCTAssertEqual(short(NextFixture.tracking([NextFixture.entry("a", ahead: 600)], file: file)), words)
+    }
+  }
+
   func testALaunchOnHoldOrCalledOffGivesNoTime() {
     for (status, words) in [(LaunchStatus.holding, "Next Launch, on hold"), (.scrubbed, "Next Launch, called off")] {
       var file = NextFixture.scheduled(ahead: 600)

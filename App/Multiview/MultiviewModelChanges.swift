@@ -38,7 +38,9 @@ extension MultiviewModel {
 
   func add(_ video: Video) {
     viewerActed()
-    guard !selectIsHeld, session.add(video) != .none else { return }
+    guard !selectIsHeld else { return }
+    if asksWhatToReplace { return chooseReplaced(for: video) }
+    guard session.add(video) != .none else { return }
     holdSelect(for: ControlRules.secondSelectSeconds)
     changed()
   }
@@ -72,7 +74,7 @@ extension MultiviewModel {
     fresh.start(startsOver: true)
   }
 
-  private func changed() {
+  func changed() {
     syncTiles()
     requestFocus(firstControlFocus())
   }

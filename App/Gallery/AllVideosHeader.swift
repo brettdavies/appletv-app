@@ -7,8 +7,10 @@ struct AllVideosHeader: View {
   let notice: TroubleNotice?
   let focus: FocusState<String?>.Binding
   let choose: (LaunchChoice) -> Void
+  let chooseVideos: (VideoFilters) -> Void
   let onNoticeButton: (TroubleButton) async -> Void
   let onSearch: () -> Void
+  let onRightOfSearch: () -> Void
 
   @Environment(\.dynamicTypeSize) private var textSize
   private let assistive = AssistiveState.shared
@@ -17,9 +19,12 @@ struct AllVideosHeader: View {
     VStack(alignment: .leading, spacing: TogetherLayout.menusGap) {
       titleLine
       if !isDimmed {
-        LaunchMenus(page: page, focus: focus, choose: choose, onSearch: onSearch)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .focusSection()
+        LaunchMenus(
+          page: page, focus: focus, choose: choose, chooseVideos: chooseVideos, onSearch: onSearch,
+          onRightOfSearch: onRightOfSearch
+        )
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .focusSection()
       }
       if let notice {
         TroubleNoticeView(notice: notice, wantsFocus: notice.button == .tryAgain, onButton: onNoticeButton)

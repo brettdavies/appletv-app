@@ -2,15 +2,15 @@ import AdAstraCore
 import SwiftUI
 
 extension AppModel {
-  func showMultiview(_ start: MultiviewStart) {
+  func showMultiview(_ start: MultiviewStart, from origin: Origin? = nil) {
     let live = services.catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: services.time.now) } ?? []
     let session =
       switch start {
       case let .live(id): MultiviewSession(live: live, soundOn: id)
-      case let .with(video): MultiviewSession(live: live, first: video)
+      case let .with(video): keptSession(for: video, live: live) ?? MultiviewSession(live: live, first: video)
       case let .together(videos, _): chosenSession(videos)
       }
-    present(session, as: start)
+    present(session, as: start, from: origin)
   }
 
   /// Opens the two videos, and Launch Together on them as soon as both can start together.
@@ -18,7 +18,7 @@ extension AppModel {
     releaseTogether()
     together = TogetherModel(choosing: [first.id, second.id])
     together?.hasStarted = true
-    present(chosenSession([first, second]), as: .with(first), linked: true)
+    present(chosenSession([first, second]), as: .with(first), from: .launchTogether, linked: true)
     multiview?.turnOnTogetherWhenReady()
   }
 
@@ -31,14 +31,16 @@ extension AppModel {
   }
 
   /// The chosen videos and no live one, the first with the sound.
-  private func chosenSession(_ videos: [Video]) -> MultiviewSession {
+  func chosenSession(_ videos: [Video]) -> MultiviewSession {
     var session = MultiviewSession(live: [], first: videos[0])
     for video in videos.dropFirst() { session.add(video) }
     return session
   }
 
-  private func present(_ session: MultiviewSession, as start: MultiviewStart, linked: Bool = false) {
-    let origin = linked ? Origin.launchTogether : currentOrigin
+  func present(
+    _ session: MultiviewSession, as start: MultiviewStart, from chosen: Origin? = nil, linked: Bool = false
+  ) {
+    let origin = chosen ?? currentOrigin
     let fromPlayer = !linked && playerOrigin != nil
     let reached = positionReached(by: start, linked: linked)
     retirePlayer()
@@ -97,7 +99,36 @@ extension AppModel {
     setScreen(.multiview(.live(soundOn: multiview.soundID)))
   }
 
+  /// The viewer's own arrangement, with what is left of it.
+  func arrangement(live: [Video]) -> MultiviewSession? {
+    services.catalog.state.catalog.flatMap { keptSplit?.restored(live: live, in: $0) }
+  }
+
+  func topLine(live: [Video], nextLaunch: TopLineContent.First?, hasVideos: Bool) -> TopLineContent {
+    let arranged = arrangement(live: live).map { Set($0.videos.map(\.id)) }
+    return GalleryRules.topLine(
+      live: live, nextLaunch: nextLaunch, hasVideos: hasVideos,
+      hasArrangement: arranged.map { $0 != Set(live.map(\.id)) } ?? false
+    )
+  }
+
+  /// From the player, only an arrangement that holds its video.
+  private func keptSession(for video: Video, live: [Video]) -> MultiviewSession? {
+    guard var kept = arrangement(live: live) else { return nil }
+    guard case .player = screen else { return kept }
+    guard kept.index(of: video.id) != nil else { return nil }
+    kept.hear(video.id)
+    return kept
+  }
+
+  /// Pictures nobody added, removed, or moved are not an arrangement. Launch Together's page keeps its own choices.
+  private func keepArrangement(of split: MultiviewModel) {
+    guard split.openedFrom != .launchTogether, split.session.videos.map(\.id) != split.openedIDs else { return }
+    keptSplit = split.session
+  }
+
   func closeMultiview() {
+    if let multiview { keepArrangement(of: multiview) }
     multiview?.close()
     multiview = nil
   }
@@ -123,20 +154,26 @@ extension AppModel {
     let isPicture = split.tile(video.id) != nil
     let joins = video.isLive && split.tiles.count < TileLayout.maxPictures && !split.together.isOn && !split.holdsStart
     if !isPicture, !joins {
-      if split.fullScreenID != nil {
-        retirePlayer()
-        split.exitFullScreen()
-      }
-      guard multiview === split else { return open(video, options: options, origin: origin, showsStill: false) }
-      split.keepUnderPlayer()
-      var kept = options
-      kept.isOverSplit = true
-      return open(video, options: kept, origin: .multiview, showsStill: false)
+      return openOverSplit(video, options: options, showsStill: false)
     }
     if case .multiview = screen {} else { returnToMultiview() }
     guard multiview === split else { return open(video, options: options, origin: origin, showsStill: false) }
     if !isPicture { return split.join(video) }
     openTile(video.id)
     if case .multiview = screen { split.requestFocus(.tile(video.id)) }
+  }
+
+  /// Plays a video full screen, with the pictures kept under it for Back.
+  func openOverSplit(_ video: Video, options: WatchOptions, showsStill: Bool) {
+    let origin = currentOrigin
+    if multiview?.fullScreenID != nil {
+      retirePlayer()
+      multiview?.exitFullScreen()
+    }
+    guard let multiview else { return open(video, options: options, origin: origin, showsStill: showsStill) }
+    multiview.keepUnderPlayer()
+    var kept = options
+    kept.isOverSplit = true
+    open(video, options: kept, origin: .multiview, showsStill: showsStill)
   }
 }

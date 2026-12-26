@@ -98,4 +98,13 @@ final class MonthGroupsTests: XCTestCase {
     XCTAssertFalse(group.isLive)
     XCTAssertEqual(group.videos.map(\.id), ["now", "old"])
   }
+
+  func testDownIntoAShorterRowGoesToItsLastVideo() {
+    func group(_ id: String, _ ids: [String]) -> MonthGroup {
+      MonthGroup(id: id, title: id, isLive: false, videos: ids.map { video($0, at: "2026-11-01T04:30:00Z") })
+    }
+    let groups = [group("one", ["a", "b", "c", "d"]), group("two", ["e", "f"])]
+    let below = ["a", "b", "c", "d", "f"].map { MonthGroups.nearestBelow($0, in: groups, columns: 3) }
+    XCTAssertEqual(below, [nil, "d", "d", nil, nil])
+  }
 }

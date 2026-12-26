@@ -52,6 +52,6 @@ struct LaunchScreens {
     XCTAssertTrue(moveFocusAcrossTheTopBand(to: settingsButton), "focus did not reach the Settings button")
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(settings.appears(within: 10), "Settings did not open")
-    XCTAssertTrue(eventually(upTo: 5) { any("videosToShow").hasFocus }, "focus did not start on Videos to Show")
+    XCTAssertTrue(eventually(upTo: 5) { any("spaceflightTerms").hasFocus }, "focus did not start on Spaceflight Terms")
   }
 }

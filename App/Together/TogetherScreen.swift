@@ -2,6 +2,8 @@ import AdAstraCore
 import SwiftUI
 
 struct TogetherScreen: View {
+  private static let headerID = "header"
+
   let model: AppModel
 
   @FocusState private var focused: String?
@@ -47,7 +49,8 @@ struct TogetherScreen: View {
     return HStack(alignment: .top, spacing: 0) {
       pictures(together, page: page, isDimmed: isDimmed, still: still)
       TogetherList(
-        plan: plan, apartLine: model.togetherApartLine, focus: $focused, defaultTarget: listTarget,
+        plan: plan, removedLine: together.removedLine, apartLine: model.togetherApartLine, focus: $focused, defaultTarget: listTarget,
+        top: TogetherLayout.listTop(for: textSize, hasNotice: !live.isEmpty),
         onRemove: { remove($0, plan: plan, together) }, onStart: { model.startTogether() }
       )
     }
@@ -78,6 +81,9 @@ struct TogetherScreen: View {
       await Task.yield()
       let startsInList = together.hasStarted || (plan.canStart && !plan.chosen.isEmpty)
       focused = startsInList ? listTarget ?? still : still
+      // Focus on a picture scrolls the large header away, once the focus has moved.
+      try? await Task.sleep(for: .milliseconds(100))
+      if !startsInList, lastStill == page.videos.first?.id { showHeader() }
     }
     .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty)
     .movesWithTime(services: services, clock: $clock)
@@ -96,6 +102,7 @@ struct TogetherScreen: View {
           focus: $focused, choose: { choose($0, together, now: now, calendar: calendar) },
           chooseKind: { choose(kind: $0, together) }, onNoticeButton: { await services.perform($0) }
         )
+        .id(Self.headerID)
         AllVideosGrid(
           groups: MonthGroups.groups(from: page.videos, calendar: calendar, byYear: page.groupsByYear),
           isDimmed: isDimmed, now: now, calendar: calendar, places: nil, returnTarget: still,
@@ -110,7 +117,7 @@ struct TogetherScreen: View {
       .padding(.leading, StillRow.margin)
       .padding(.bottom, 60)
     }
-    .frame(width: TogetherLayout.listX)
+    .frame(width: TogetherLayout.listX(for: textSize))
     .scrollPosition($position)
     .defaultFocus(
       $focused, LaunchMenus.defaultFocus(lastMenu: lastMenu, shown: menus, still: still), priority: .userInitiated
@@ -142,9 +149,9 @@ struct TogetherScreen: View {
   }
 
   private func choose(kind: LandingKind, _ together: TogetherModel) {
-    let removed = together.change(to: kind, in: services.catalog.state.catalog)
+    together.change(to: kind, in: services.catalog.state.catalog)
     lastStill = nil
-    if let words = TogetherWords.removedAnnouncement(count: removed, kind: kind) { Announcer.post(words) }
+    if let words = together.removedLine { Announcer.post(words) }
   }
 
   private func choose(_ choice: LaunchChoice, _ together: TogetherModel, now: Date, calendar: Calendar) {
@@ -186,9 +193,13 @@ struct TogetherScreen: View {
       columns: TogetherLayout.columns(for: textSize), hasYearMenu: page.showsYearMenu && !isDimmed
     )
     guard destination == .top else { return model.leaveTogetherPage() }
-    withTransaction(Transaction(animation: nil)) { position.scrollTo(edge: .top) }
+    showHeader()
     lastStill = nil
     focused = LaunchMenus.yearID
+  }
+
+  private func showHeader() {
+    withTransaction(Transaction(animation: nil)) { position.scrollTo(id: Self.headerID, anchor: .top) }
   }
 
   @ViewBuilder private func liveNotice(_ live: [Video]) -> some View {

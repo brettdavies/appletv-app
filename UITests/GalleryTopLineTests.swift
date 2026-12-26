@@ -29,109 +29,57 @@ final class GalleryTopLineTests: XCTestCase, Polling {
     }
   }
 
-  func testABroadcastThatGoesLiveOrEndsLeavesWhatHasFocusAloneAndTheLineChangesOnlyOnceFocusLeaves() async throws {
-    try await openTheGallery(app, scenario: "nothing-live")
-    XCTAssertFalse(app.buttons["sample-6"].exists, "a posted video is in a new install's row")
-    XCTAssertTrue(app.buttons["sample-7"].exists, "the broadcast after the posted video is missing")
-    try await assertGoingLiveWhileMultiviewHasFocusLeavesTheLine()
-    try await assertEndingWhileTheFirstButtonHasFocusLeavesTheLine()
-    try await assertGoingLiveWhileAStillHasFocusKeepsFocusOnIt()
+  private func move(_ button: XCUIRemote.Button, to target: XCUIElement) {
+    settle()
+    XCUIRemote.shared.press(button)
+    XCTAssertTrue(wait(until: { target.exists && target.hasFocus }, upTo: 5), "\(button) did not reach \(target)")
   }
 
-  func testABroadcastThatGoesLiveWhileTheLineHasFocusIsOneRightOfMultiviewAndSelectOpensIt() async throws {
-    let added = app.buttons["watchLiveAdded"]
+  func testTheFirstButtonsWordsFollowWhatIsLiveUnderFocusAndNothingMoves() async throws {
     try await openTheGallery(app, scenario: "nothing-live")
-    XCUIRemote.shared.press(.up)
-    XCTAssertTrue(wait(until: { self.nextLaunch.hasFocus }, upTo: 5), "Up did not reach the nearest button")
-    let lineBefore = line(first: nextLaunch)
+    XCTAssertFalse(app.buttons["sample-6"].exists, "a posted video is in a new install's row")
+    move(.up, to: nextLaunch)
+    settle()
+    let before = line(first: nextLaunch)
 
     try await DevServer.control(["golive": "sample-2"])
-    XCTAssertTrue(added.appears(within: 30), "nothing in the line says that something went live")
-    XCTAssertEqual(added.label, "Watch Live, Sample Flight 2")
-    XCTAssertTrue(nextLaunch.hasFocus, "focus moved when something went live")
-    assertSame(line(first: nextLaunch), as: lineBefore, "a button moved when something went live")
-    XCTAssertLessThan(added.frame.maxX, app.buttons["gallerySearch"].frame.minX, "the added button runs under Search")
+    XCTAssertTrue(watchLive.appears(within: 30), "the words did not change under focus")
+    XCTAssertEqual(watchLive.label, "Watch Live, Sample Flight 2")
+    XCTAssertTrue(watchLive.hasFocus, "focus moved when something went live")
+    assertSame(line(first: watchLive), as: before, "a button moved when something went live")
 
-    for target in [multiview, added] {
-      settle()
-      XCUIRemote.shared.press(.right)
-      XCTAssertTrue(wait(until: { target.hasFocus }, upTo: 5), "Right did not reach \(target)")
-    }
+    move(.right, to: multiview)
+    settle()
+    let beforeTheEnd = line(first: watchLive)
+    try await DevServer.control(["end": "sample-2"])
+    XCTAssertTrue(nextLaunch.appears(within: 30), "Watch Live stayed after the broadcast ended")
+    XCTAssertTrue(multiview.hasFocus, "focus moved when the broadcast ended")
+    assertSame(line(first: nextLaunch), as: beforeTheEnd, "a button moved when the broadcast ended")
+
+    move(.down, to: app.buttons["sample-1"])
+    try await assertGoingLiveWhileAStillHasFocusKeepsFocusOnIt()
+    move(.up, to: watchLive)
     settle()
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(app.otherElements["playerPosition"].appears(within: 15), "Select did not open the broadcast")
   }
 
-  func testWatchLiveForABroadcastThatEndedNeverOpensAnotherOneAndLeadsToTheAddedButton() async throws {
-    let added = app.buttons["watchLiveAdded"]
+  func testMultiviewLeavesWithTwoLiveOnlyOnceFocusHasLeftItAndComesBack() async throws {
     try await openTheGallery(app, scenario: "nothing-live")
+    move(.up, to: nextLaunch)
+    move(.right, to: multiview)
     try await DevServer.control(["golive": "sample-2"])
-    XCTAssertTrue(watchLive.appears(within: 30), "Watch Live did not appear")
-    XCUIRemote.shared.press(.up)
-    XCTAssertTrue(wait(until: { self.watchLive.hasFocus }, upTo: 5), "Up did not reach Watch Live")
-
-    try await DevServer.control(["end": "sample-2"])
     try await DevServer.control(["golive": "sample-3"])
-    XCTAssertTrue(added.appears(within: 30), "the new broadcast was not added")
-    XCTAssertTrue(wait(until: { !self.app.buttons["sample-2"].exists }, upTo: 30), "the first is still live")
-    XCTAssertEqual(watchLive.label, "Watch Live, Sample Flight 2")
+    XCTAssertTrue(wait(until: { self.watchLive.exists && self.watchLive.label == "Watch Live, 2 broadcasts" }, upTo: 30))
+    XCTAssertTrue(multiview.hasFocus, "Multiview left with focus on it")
 
-    settle()
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait(until: { added.exists && added.hasFocus }, upTo: 5), "focus did not move to the added button")
-    XCTAssertFalse(app.otherElements["playerPosition"].exists, "it opened another broadcast")
-  }
+    move(.left, to: watchLive)
+    XCTAssertTrue(wait(until: { !self.multiview.exists }, upTo: 5), "Multiview stayed beside a button that does the same")
+    XCTAssertTrue(watchLive.hasFocus, "focus was lost when Multiview left")
 
-  private func assertGoingLiveWhileMultiviewHasFocusLeavesTheLine() async throws {
-    let first = app.buttons["sample-1"]
-    XCUIRemote.shared.press(.up)
-    XCTAssertTrue(wait(until: { self.nextLaunch.hasFocus }, upTo: 5), "Up did not reach the nearest button")
-    settle()
-    XCUIRemote.shared.press(.right)
-    XCTAssertTrue(wait(until: { self.multiview.hasFocus }, upTo: 5), "Right did not reach Multiview")
-    let (lineBefore, firstBefore, label) = (line(first: nextLaunch), first.frame, nextLaunch.label)
-
-    try await DevServer.control(["golive": "sample-2"])
-    let live = app.buttons["sample-2"]
-    XCTAssertTrue(wait(until: { live.exists && live.label.contains("live broadcast") }, upTo: 30), "the live still was not added")
-
-    XCTAssertTrue(multiview.hasFocus, "focus moved when something went live")
-    XCTAssertEqual(nextLaunch.label, label, "the countdown text changed while Multiview had focus")
-    XCTAssertFalse(watchLive.exists, "Watch Live took the place while Multiview had focus")
-    assertSame(line(first: nextLaunch), as: lineBefore, "the line moved when something went live")
-    XCTAssertEqual(first.frame.minX, firstBefore.minX, accuracy: 1, "the row jumped")
-
-    XCUIRemote.shared.press(.left)
-    XCTAssertTrue(wait(until: { self.nextLaunch.hasFocus }, upTo: 5), "Left did not reach the first button")
-    XCTAssertFalse(watchLive.exists, "Watch Live took the place while the first button had focus")
-    settle()
-    XCUIRemote.shared.press(.down)
-    XCTAssertTrue(watchLive.appears(within: 5), "the first button did not change once focus left")
-    XCTAssertEqual(watchLive.label, "Watch Live, Sample Flight 2")
-    XCTAssertFalse(nextLaunch.exists, "Next Launch stayed")
-    XCTAssertTrue(wait(until: { first.hasFocus }, upTo: 5), "Down did not return to the first still")
-  }
-
-  private func assertEndingWhileTheFirstButtonHasFocusLeavesTheLine() async throws {
-    settle()
-    XCUIRemote.shared.press(.up)
-    XCTAssertTrue(wait(until: { self.watchLive.hasFocus }, upTo: 5), "Up did not reach Watch Live")
-    let (lineBefore, label) = (line(first: watchLive), watchLive.label)
-
-    try await DevServer.control(["end": "sample-2"])
-    XCTAssertTrue(wait(until: { !self.app.buttons["sample-2"].exists }, upTo: 30), "the ended broadcast stayed in the row")
-
-    XCTAssertTrue(watchLive.hasFocus, "focus moved when the broadcast ended")
-    XCTAssertEqual(watchLive.label, label, "Watch Live changed under focus")
-    assertSame(line(first: watchLive), as: lineBefore, "the line moved when the broadcast ended")
-
-    settle()
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait(until: { !self.watchLive.exists }, upTo: 5), "a press with nothing live left changed nothing")
-    let line = [nextLaunch, app.buttons["galleryMultiview"]]
-    XCTAssertTrue(wait(until: { line.contains { $0.exists && $0.hasFocus } }, upTo: 5), "focus left the line")
-    settle()
-    XCUIRemote.shared.press(.down)
+    try await DevServer.control(["end": "sample-3"])
+    XCTAssertTrue(multiview.appears(within: 30), "Multiview did not come back")
+    XCTAssertTrue(watchLive.hasFocus, "focus was lost when Multiview came back")
   }
 
   private func assertGoingLiveWhileAStillHasFocusKeepsFocusOnIt() async throws {

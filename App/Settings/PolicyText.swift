@@ -13,14 +13,39 @@ enum PolicyText {
   static let lineGap: CGFloat = 14
   static let blockGap: CGFloat = 26
 
+  /// The mark that begins a line of the file, and how the line is drawn.
+  enum Kind: String, CaseIterable {
+    case title = "# ", heading = "## ", bullet = "- ", body = ""
+
+    fileprivate func font(size: CGFloat) -> UIFont {
+      switch self {
+      case .title: .systemFont(ofSize: size * 1.9, weight: .bold)
+      case .heading: .systemFont(ofSize: size * 1.25, weight: .bold)
+      case .bullet, .body: .systemFont(ofSize: size, weight: .medium)
+      }
+    }
+
+    fileprivate var headingLevel: Int? {
+      switch self {
+      case .title: 1
+      case .heading: 2
+      case .bullet, .body: nil
+      }
+    }
+  }
+
   struct Line: Equatable {
+    let kind: Kind
     let text: String
     let startsBlock: Bool
   }
 
   static func lines(in text: String) -> [Line] {
     text.components(separatedBy: "\n\n").flatMap { block in
-      block.split(separator: "\n").enumerated().map { Line(text: String($1), startsBlock: $0 == 0) }
+      block.split(separator: "\n").enumerated().map { index, line in
+        let kind = Kind.allCases.first { line.hasPrefix($0.rawValue) } ?? .body
+        return Line(kind: kind, text: String(line.dropFirst(kind.rawValue.count)), startsBlock: index == 0)
+      }
     }
   }
 
@@ -31,11 +56,18 @@ enum PolicyText {
     for (index, line) in lines.enumerated() {
       let style = NSMutableParagraphStyle()
       let isLast = index == lines.count - 1
-      style.paragraphSpacing = isLast ? 0 : lineGap + (lines[index + 1].startsBlock ? blockGap : 0)
-      let attributes: [NSAttributedString.Key: Any] = [
-        .font: UIFont.systemFont(ofSize: size, weight: .medium), .foregroundColor: color, .paragraphStyle: style,
+      let isHeading = line.kind == .heading
+      style.paragraphSpacing = isLast ? 0 : lineGap + (lines[index + 1].startsBlock && !isHeading ? blockGap : 0)
+      if line.kind == .bullet {
+        style.headIndent = size
+        style.tabStops = [NSTextTab(textAlignment: .left, location: size)]
+      }
+      var attributes: [NSAttributedString.Key: Any] = [
+        .font: line.kind.font(size: size), .foregroundColor: color, .paragraphStyle: style,
       ]
-      result.append(NSAttributedString(string: line.text + (isLast ? "" : "\n"), attributes: attributes))
+      attributes[.accessibilityTextHeadingLevel] = line.kind.headingLevel
+      let words = (line.kind == .bullet ? "•\t" : "") + line.text
+      result.append(NSAttributedString(string: words + (isLast ? "" : "\n"), attributes: attributes))
     }
     return result
   }

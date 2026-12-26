@@ -98,7 +98,8 @@ public struct CatalogDecoder: Sendable {
       rocket: raw.rocket?.value.flatMap(Rocket.init(rawValue:)),
       landingSite: raw.landingSite?.value.flatMap(LandingSite.init(rawValue:)),
       landings: Array((raw.landings?.value ?? []).prefix(Self.maxLandings)),
-      isLiftoffSignedOff: raw.liftoffSignedOff?.value == true
+      isLiftoffSignedOff: raw.liftoffSignedOff?.value == true,
+      countdownClipURL: Self.url(raw.countdownClipUrl?.value, allowedBy: hosts.allowsCatalogFile)
     )
   }
 

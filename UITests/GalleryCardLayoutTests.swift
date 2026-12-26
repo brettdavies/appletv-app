@@ -27,6 +27,7 @@ final class GalleryCardLayoutTests: XCTestCase, Polling {
     assertTheTopLineIsOneLineAtTheMargins(in: app, at: "the largest text")
     let heroBefore = hero.frame
     XCTAssertGreaterThanOrEqual(heroBefore.minY, Self.safeTop, "the title starts above the safe area")
+    XCTAssertLessThanOrEqual(firstCard.frame.minY, 1050, "nothing shows that there are cards: \(firstCard.frame)")
 
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(wait(until: { self.firstCard.hasFocus }, upTo: 5), "Down did not reach the card")
@@ -68,7 +69,7 @@ final class GalleryCardLayoutTests: XCTestCase, Polling {
   }
 
   private func assertLayout(at setting: String, titleTallerThan minimum: CGFloat, including extra: String...) {
-    let parts = ["watchLive", "galleryMultiview", "gallerySearch", "settingsButton", "galleryHero", "sample-3"] + extra
+    let parts = ["watchLive", "gallerySearch", "settingsButton", "galleryHero", "sample-3"] + extra
     let frames = parts.map { ($0, app.descendants(matching: .any)[$0].frame) }
     for (name, frame) in frames {
       XCTAssertFalse(frame.isEmpty, "\(name) has no frame at \(setting)")

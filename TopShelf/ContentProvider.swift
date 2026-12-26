@@ -21,7 +21,7 @@ final class ContentProvider: TVTopShelfContentProvider {
     #endif
     let loader = ShelfLoader(
       location: location, isDebug: isDebug, fetcher: URLSessionFetcher(), time: SystemTime(),
-      calendar: .autoupdatingCurrent
+      calendar: .autoupdatingCurrent, savedFile: .cachesDirectory.appending(path: "shelf.json")
     )
     return await loader.load()
   }

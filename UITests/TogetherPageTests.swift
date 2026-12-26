@@ -71,7 +71,7 @@ final class TogetherPageTests: LaunchTogetherUITestCase {
     XCTAssertTrue(wait { element("control-liftoff").exists }, "the buttons did not change")
     XCTAssertFalse(element("control-launchTogether").exists, "Launch Together is offered while it is on")
     let labels = [
-      "control-liftoff": "Liftoff", "control-nextMoment": "Next Moment", "control-remove": "Remove",
+      "control-liftoff": "Go to Liftoff", "control-nextMoment": "Next Moment", "control-remove": "Remove",
     ]
     for (id, label) in labels {
       XCTAssertTrue(wait { element(id).exists }, "\(id) is missing while it is on")
@@ -80,7 +80,7 @@ final class TogetherPageTests: LaunchTogetherUITestCase {
     let order = ["control-liftoff", "control-nextMoment", "control-remove"]
     let positions = order.map { element($0).frame.minX }
     XCTAssertEqual(positions, positions.sorted(), "the buttons are not in order from the left: \(positions)")
-    XCTAssertFalse(sharedClock.exists, "the clock stayed over the open controls")
+    XCTAssertTrue(sharedClock.exists, "the clock left with the controls open")
 
     liftoff()
     focus("control-nextMoment")

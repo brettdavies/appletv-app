@@ -13,6 +13,8 @@ struct StillRowItem: Identifiable {
   let label: String
   let progress: Double?
   let chosenPosition: Int?
+  /// A landing's name and its day need a second line at large text.
+  let captionLines: Int
 
   var id: String { video.id }
   var isLive: Bool { video.isLive }
@@ -29,6 +31,7 @@ struct StillRowItem: Identifiable {
         title: landing.title, day: LaunchDateText.day(video.date, calendar: calendar), words: landing.words
       )
     }
+    captionLines = line == nil ? 1 : 2
     caption = line?.shown ?? GalleryRules.caption(for: video, now: now, calendar: calendar)
     var spoken = GalleryRules.label(
       for: video, placeSeconds: placeSeconds, now: now, calendar: calendar, when: line?.spoken

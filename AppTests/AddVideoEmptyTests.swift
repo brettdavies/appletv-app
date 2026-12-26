@@ -6,7 +6,7 @@ import XCTest
 @MainActor
 final class AddVideoEmptyTests: XCTestCase {
   private let postedOnly = VideoFilters(showsBroadcasts: false, showsVideos: true)
-  private let words = "Broadcasts are off in Settings."
+  private let words = "Broadcasts are off in All Videos."
 
   private func opened(
     _ filters: VideoFilters, also extra: [Flight] = [], live: [Video] = [], together: Bool = false, open: Bool = true

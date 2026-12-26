@@ -33,6 +33,11 @@ extension MultiviewModel {
     guard holdsStart, !isClosed else { return }
     holdsStart = false
     for tile in tiles { tile.releaseHold() }
+    guard !together.viewerWantsPlay else { return }
+    together.viewerWantsPlay = true
+    guard let heard = soundID.flatMap(tile) else { return }
+    heard.togglePlayPause()
+    heard.liftHeldStill()
   }
 
   private func togetherIsSettled(for pictures: Set<String>, mode: TogetherMode, mayLeaveOut: Bool) -> Bool {

@@ -36,12 +36,15 @@ struct GalleryCardPage<Upper: View>: View {
     .padding(.vertical, GalleryCardLayout.screenInset)
   }
 
+  private var peek: CGFloat { cards.isEmpty ? 0 : GalleryCardLayout.cardsPeek }
+
   private var scrolling: some View {
     ScrollView(.vertical, showsIndicators: false) {
       VStack(alignment: .leading, spacing: 0) {
         upper
-          .padding(.vertical, GalleryCardLayout.screenInset)
-          .containerRelativeFrame(.vertical)
+          .padding(.top, GalleryCardLayout.screenInset)
+          .padding(.bottom, GalleryCardLayout.screenInset - peek)
+          .containerRelativeFrame(.vertical) { height, _ in height - peek }
         if !cards.isEmpty { cardRow.padding(.bottom, GalleryCardLayout.screenInset) }
       }
     }

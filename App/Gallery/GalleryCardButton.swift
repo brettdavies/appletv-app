@@ -55,6 +55,7 @@ private struct GalleryCardLabel: View {
 private struct GalleryCardButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     GalleryCardBody(label: configuration.label)
+      .pressDip(configuration.isPressed)
   }
 }
 

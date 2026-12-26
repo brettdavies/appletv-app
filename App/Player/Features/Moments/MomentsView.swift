@@ -37,8 +37,9 @@ struct MomentsView: View {
         .padding(.vertical, MomentsLayout.verticalInset)
       }
       .contentMargins(.horizontal, MomentsLayout.margin, for: .scrollContent)
-      // A card scrolled off the left ends one gap short of the margin, so nothing of it may show past that gap.
-      .mask { Rectangle().padding(.horizontal, MomentsLayout.margin - MomentsLayout.spacing) }
+      // A card scrolled off the left ends one gap short of the margin, so nothing of it may show past that gap. At the
+      // right the edge of the next card shows that the row goes on.
+      .mask { Rectangle().padding(.leading, MomentsLayout.margin - MomentsLayout.spacing) }
       .onAppear { scroll(proxy) }
       .onChange(of: state.moments.isEmpty) { scroll(proxy) }
       .onChange(of: focused) { previous, current in enter(from: previous, to: current) }
@@ -95,6 +96,7 @@ private struct MomentCard: View {
 private struct MomentCardStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     MomentCardBody(label: configuration.label)
+      .pressDip(configuration.isPressed)
   }
 }
 

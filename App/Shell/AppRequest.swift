@@ -6,15 +6,16 @@ struct WatchOptions: Sendable {
   var startAt: Double?
   var savesPlace = true
   var isOverSplit = false
+  var isRetry = false
   var address = StreamAddress()
 }
 
 enum GalleryFocus: Sendable, Equatable {
-  case video(String), nextLaunch, multiview, addedLive, settings, search, allVideos, launchTogether, landTogether
+  case video(String), nextLaunch, multiview, settings, search, allVideos, launchTogether, landTogether
 }
 
 enum AppAlert: Sendable {
-  case couldNotReconnect(Video), cannotPlay(Video), hasEnded(Video), linkIsGone(DeepLink)
+  case couldNotReconnect(Video), cannotPlay(Video), mayBeGone(Video), hasEnded(Video), linkIsGone(DeepLink)
 }
 
 enum MultiviewStart: Sendable {

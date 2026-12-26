@@ -41,21 +41,29 @@ struct SharedClockView: View {
 
   var body: some View {
     if clock.isVisible {
-      Text(clock.text)
-        .typeStyle(.headline)
-        .foregroundStyle(Palette.coolWhite)
-        .lineLimit(1)
+      SharedClockText(clock: clock)
         .minimumScaleFactor(0.5)
         .padding(.horizontal, TogetherRules.clockInset(mode: clock.mode, usesTerms: clock.usesTerms))
         .frame(width: frame.width)
         .fixedSize(horizontal: false, vertical: true)
         .frame(height: frame.height)
         .offset(x: frame.x, y: frame.y)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(clock.label)
-        .accessibilityValue(clock.spoken)
-        .accessibilityIdentifier("sharedClock")
     }
+  }
+}
+
+struct SharedClockText: View {
+  let clock: SharedClock
+
+  var body: some View {
+    Text(clock.text)
+      .typeStyle(.headline)
+      .foregroundStyle(Palette.coolWhite)
+      .lineLimit(1)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(clock.label)
+      .accessibilityValue(clock.spoken)
+      .accessibilityIdentifier("sharedClock")
   }
 }
 

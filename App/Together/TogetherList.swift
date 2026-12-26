@@ -3,9 +3,11 @@ import SwiftUI
 
 struct TogetherList: View {
   let plan: TogetherPlan
+  let removedLine: String?
   let apartLine: String?
   let focus: FocusState<String?>.Binding
   let defaultTarget: String?
+  let top: CGFloat
   let onRemove: (Video) -> Void
   let onStart: () -> Void
 
@@ -19,13 +21,12 @@ struct TogetherList: View {
       panel(scrolls: false)
       panel(scrolls: true)
     }
-    .padding(.top, TogetherLayout.listTop)
+    .padding(.top, top)
     .padding(.bottom, StillRow.margin / 2)
     .frame(maxHeight: .infinity, alignment: .top)
     .focusSection()
     .defaultFocus(focus, defaultTarget, priority: .userInitiated)
     .padding(.trailing, StillRow.margin)
-    .dynamicTypeSize(...TogetherLayout.largestListText)
   }
 
   private func panel(scrolls: Bool) -> some View {
@@ -40,7 +41,7 @@ struct TogetherList: View {
       }
     }
     .padding(24)
-    .frame(width: TogetherLayout.listWidth, alignment: .topLeading)
+    .frame(width: TogetherLayout.listWidth(for: textSize), alignment: .topLeading)
     .frame(maxHeight: scrolls ? .infinity : nil, alignment: .top)
     .glassSurface(in: RoundedRectangle(cornerRadius: 30))
   }
@@ -55,6 +56,14 @@ struct TogetherList: View {
         .typeStyle(.captionSmall)
         .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
         .padding(.bottom, 4)
+      if let removedLine {
+        Text(removedLine)
+          .typeStyle(.captionSmall)
+          .foregroundStyle(Palette.coolWhite)
+          .fixedSize(horizontal: false, vertical: true)
+          .padding(.bottom, 4)
+          .accessibilityIdentifier("removedLine")
+      }
       ForEach(Array(rows.enumerated()), id: \.element.id) { index, video in
         TogetherRow(
           video: video, position: plan.chosen.isEmpty ? nil : index + 1, showsStill: !isLarge, focus: focus

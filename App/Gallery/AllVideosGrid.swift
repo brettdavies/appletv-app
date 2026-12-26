@@ -23,10 +23,12 @@ struct AllVideosGrid: View {
 
   static func columnCount(for size: DynamicTypeSize) -> Int { size.isAccessibilitySize ? 3 : 4 }
 
+  private var count: Int { columnCount ?? Self.columnCount(for: textSize) }
+
   private var columns: [GridItem] {
     Array(
       repeating: GridItem(.fixed(Self.cellWidth), spacing: Self.spacing, alignment: .topLeading),
-      count: columnCount ?? Self.columnCount(for: textSize)
+      count: count
     )
   }
 
@@ -61,6 +63,10 @@ struct AllVideosGrid: View {
       onSelect(video)
     }
     .focused(focus, equals: video.id)
+    .onMoveCommand { direction in
+      guard direction == .down, let below = MonthGroups.nearestBelow(video.id, in: groups, columns: count) else { return }
+      focus.wrappedValue = below
+    }
     .id(video.id)
     .onAppear { onAppearing(video.id) }
   }

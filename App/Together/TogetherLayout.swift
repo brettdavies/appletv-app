@@ -1,17 +1,22 @@
 import SwiftUI
 
 enum TogetherLayout {
-  static let listX: CGFloat = 1450
-  static let listWidth: CGFloat = 390
-  static let listTop: CGFloat = 172
   static let titleTop: CGFloat = 60
   static let menusGap: CGFloat = 24
   static let rowHeight: CGFloat = 76
   static let startHeight: CGFloat = 64
   static let startID = "start"
-  static let largestListText = DynamicTypeSize.xxxLarge
 
   static func columns(for size: DynamicTypeSize) -> Int { size.isAccessibilitySize ? 2 : 3 }
+
+  /// The large live notice reaches lower than the top of the list.
+  static func listTop(for size: DynamicTypeSize, hasNotice: Bool) -> CGFloat {
+    size.isAccessibilitySize && hasNotice ? 248 : 172
+  }
+
+  static func listWidth(for size: DynamicTypeSize) -> CGFloat { size.isAccessibilitySize ? 840 : 390 }
+
+  static func listX(for size: DynamicTypeSize) -> CGFloat { 1920 - StillRow.margin - listWidth(for: size) }
 
   static let rowPrefix = "chosen-"
 

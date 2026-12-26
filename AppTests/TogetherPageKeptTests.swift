@@ -17,7 +17,7 @@ final class TogetherPageKeptTests: XCTestCase {
     let rig = try await pageLeft(choosing: ["c", "b"])
     rig.model.handle(.landTogether)
     XCTAssertEqual(rig.together.choices.ids, [])
-    XCTAssertEqual(rig.together.change(to: .ship, in: rig.fixture.catalog.state.catalog), 0)
+    rig.together.change(to: .ship, in: rig.fixture.catalog.state.catalog)
     rig.choose(["a", "b"])
     rig.model.leaveTogetherPage()
 
@@ -64,5 +64,15 @@ final class TogetherPageKeptTests: XCTestCase {
     rig.model.handle(.launchTogether)
 
     XCTAssertEqual(rig.together.choices.ids, ["a", "c"])
+  }
+
+  func testAChangeOfKindSaysWhatItTookOutUntilTheNextPress() async throws {
+    let rig = try TogetherPageRig(landings: ["a": ["Booster Catch", "Ship Catch"], "b": ["Booster Catch"]], test: self)
+    await rig.openLandPage()
+    rig.choose(["a", "b"])
+    rig.together.change(to: .ship, in: rig.fixture.catalog.state.catalog)
+    XCTAssertEqual(rig.together.removedLine, "1 launch removed, no ship landing.")
+    rig.choose(["c"])
+    XCTAssertNil(rig.together.removedLine)
   }
 }

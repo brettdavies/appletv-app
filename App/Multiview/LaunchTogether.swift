@@ -102,7 +102,7 @@ final class LaunchTogether {
     for tile in tiles where left.contains(tile.id) { tile.apply(tile.playback.addressClosed()) }
     isOn = true
     for tile in tiles { tile.setTogether(true) }
-    begin(clock: nil)
+    begin(clock: nil, plays: viewerWantsPlay)
   }
 
   func turnOff() {
@@ -143,8 +143,9 @@ final class LaunchTogether {
     begin(clock: TogetherRules.target(forMoment: moment))
   }
 
+  /// A press while the pictures are being lined up is kept, and decides whether they play once they are.
   func togglePlayPause() {
-    guard run == nil, holding == nil else { return }
+    guard !multiview.holdsStart, run == nil, holding == nil else { return viewerWantsPlay.toggle() }
     if viewerWantsPlay {
       viewerWantsPlay = false
       for tile in active { tile.player.pause() }

@@ -83,28 +83,26 @@ final class TroubleTests: XCTestCase {
     assertInsideTheSafeArea([outcome], "the outcome")
   }
 
-  func testAnEmptyLibrarySaysNothingYetAndFocusGoesToTheGear() async throws {
+  func testAnEmptyLibraryOffersTryAgainWhichHasFocusAndSaysWhenItIsStillEmpty() async throws {
     try await DevServer.control(["scenario": "empty"])
     app.launch()
 
-    XCTAssertTrue(app.staticTexts["Nothing to show yet."].appears(within: 15), "no message")
-    XCTAssertFalse(tryAgain.exists)
-    XCTAssertFalse(showAll.exists)
-    XCTAssertTrue(eventually(5) { self.settingsButton.hasFocus }, "focus is not on the gear")
-    assertCentered([app.staticTexts["Nothing to show yet."]], "Nothing to show yet.")
+    let title = app.staticTexts["No Videos Yet"]
+    XCTAssertTrue(title.appears(within: 15), "no message")
+    XCTAssertTrue(eventually(5) { self.tryAgain.hasFocus }, "Try Again has no focus")
+    assertCentered([title, tryAgain], "the empty library's message")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(app.staticTexts["Checked again. Still empty."].appears(within: 10), "nothing says the try found nothing")
   }
 
   func testAChoiceThatHidesEverythingSaysSoInOneSentenceAndShowAllBringsTheStillsBack() async throws {
-    let screens = LaunchScreens(app: app)
-    try await screens.openSettings(scenario: "past-launch")
-    for _ in 0 ..< 2 { XCUIRemote.shared.press(.select) }
-    XCTAssertTrue(eventually(5) { screens.any("videosToShow").value as? String == "Posted Videos" }, "the choice did not step")
-    XCUIRemote.shared.press(.menu)
+    try await DevServer.control(["scenario": "past-launch"])
+    app.launchArguments += ["-showsBroadcasts", "<false/>", "-showsVideos", "<true/>"]
+    app.launch()
 
     XCTAssertTrue(app.staticTexts["Nothing to Show"].appears(within: 10), "no title")
     XCTAssertEqual(app.staticTexts["Nothing to Show"].frame.minX, 80, accuracy: 1, "the title is not at the left")
-    XCTAssertTrue(app.staticTexts["Broadcasts are off in Settings."].exists, "no sentence")
-    XCTAssertFalse(app.staticTexts["Nothing to show yet."].exists)
+    XCTAssertTrue(app.staticTexts["Broadcasts are off in All Videos."].exists, "no sentence")
     XCTAssertTrue(eventually(5) { self.showAll.exists })
     if !showAll.hasFocus { XCUIRemote.shared.press(.down) }
     XCTAssertTrue(eventually(5) { self.showAll.hasFocus }, "focus did not reach Show All")

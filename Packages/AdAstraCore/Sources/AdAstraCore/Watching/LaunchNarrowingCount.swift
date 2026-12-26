@@ -7,9 +7,8 @@ enum VideoCountLine {
     let kind = { (word: String) in noun(count, isRecent ? "recent \(word)" : word) }
     guard hasPostedVideos else { return kind("broadcast") }
     if filters.showsBroadcasts, filters.showsVideos { return kind("video") }
-    if filters.showsBroadcasts { return kind("broadcast") + ". Posted videos are off in Settings." }
-    let word = videos.contains(where: \.isLive) ? "video" : "posted video"
-    return kind(word) + ". Broadcasts are off in Settings."
+    if filters.showsBroadcasts { return kind("broadcast") }
+    return kind(videos.contains(where: \.isLive) ? "video" : "posted video")
   }
 
   private static func noun(_ count: Int, _ word: String) -> String {

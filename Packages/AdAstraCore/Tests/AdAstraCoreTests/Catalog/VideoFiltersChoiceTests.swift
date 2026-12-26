@@ -6,22 +6,15 @@ final class VideoFiltersChoiceTests: XCTestCase {
   private let both = VideoFilters(showsBroadcasts: true, showsVideos: true)
   private let posted = VideoFilters(showsBroadcasts: false, showsVideos: true)
 
-  func testTheThreeChoicesComeInTheOrderSettingsSteps() {
+  func testTheThreeChoicesComeInTheMenusOrder() {
     XCTAssertEqual(VideoFilters.choices, [broadcasts, both, posted])
     XCTAssertEqual(VideoFilters.choices.first, .firstChoice)
   }
 
-  func testEachChoiceStepsToTheNextAndTheLastGoesRound() {
-    XCTAssertEqual(broadcasts.next, both)
-    XCTAssertEqual(both.next, posted)
-    XCTAssertEqual(posted.next, broadcasts)
-  }
-
-  func testABothOffPairReadsAsBroadcastsAndStepsFromThere() {
+  func testABothOffPairReadsAsBroadcasts() {
     let neither = VideoFilters(showsBroadcasts: false, showsVideos: false)
 
     XCTAssertEqual(neither.normalized, broadcasts)
-    XCTAssertEqual(neither.next, both)
     for choice in VideoFilters.choices { XCTAssertEqual(choice.normalized, choice) }
   }
 

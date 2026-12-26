@@ -73,6 +73,8 @@ private struct GalleryVeil: View {
   let tint: FootageTint
   let isLongTitle: Bool
 
+  private static let textEnd = (StillRow.margin + GalleryHero.width) / 1920
+
   var body: some View {
     let color = tint.color
     ZStack {
@@ -92,6 +94,22 @@ private struct GalleryVeil: View {
         startPoint: .bottom, endPoint: .top
       )
       LinearGradient(stops: leftStops(color), startPoint: .leading, endPoint: .trailing)
+      smallText(color)
+    }
+  }
+
+  /// Behind the facts and the guest line, full strength to the end of their longest line: the least that leaves them
+  /// 4.5:1 over white footage.
+  private func smallText(_ color: Color) -> some View {
+    LinearGradient(
+      stops: [.init(color: color.opacity(0.72), location: 0.64), .init(color: color.opacity(0), location: 0.84)],
+      startPoint: .bottom, endPoint: .top
+    )
+    .mask {
+      LinearGradient(
+        stops: [.init(color: .black, location: Self.textEnd), .init(color: .clear, location: 1)],
+        startPoint: .leading, endPoint: .trailing
+      )
     }
   }
 

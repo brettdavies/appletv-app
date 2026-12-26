@@ -39,7 +39,9 @@ struct TogetherEmptyRow: View {
 }
 
 private struct TogetherRowStyle: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View { configuration.label }
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label.pressDip(configuration.isPressed)
+  }
 }
 
 private struct TogetherRowLabel: View {

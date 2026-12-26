@@ -5,6 +5,7 @@ struct StillRowButtonStyle: ButtonStyle {
 
   func makeBody(configuration: Configuration) -> some View {
     StillRowButtonBody(label: configuration.label, stillWidth: stillWidth)
+      .pressDip(configuration.isPressed)
   }
 }
 

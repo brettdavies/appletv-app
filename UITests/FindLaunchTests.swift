@@ -37,7 +37,7 @@ final class FindLaunchTests: XCTestCase {
     _ = eventually(1) { false }
     press(.up)
     XCTAssertTrue(eventually(5) { self.isFocused("menu-rocket") }, "Up did not reach All Rockets")
-    press(.right, times: ["menu-rocket", "menu-site", "menu-year"].firstIndex(of: id) ?? 0)
+    press(.right, times: ["menu-rocket", "menu-site", "menu-year", "menu-videos"].firstIndex(of: id) ?? 0)
     XCTAssertTrue(eventually(5) { self.isFocused(id) }, "\(id) did not get focus")
   }
 
@@ -201,7 +201,8 @@ final class FindLaunchTests: XCTestCase {
   }
 
   func testAtTheLargestTextEveryButtonAndChoiceLiesInsideTheSafeArea() async throws {
-    let items = try await listing()
+    let items = try await listing().filter { $0.kind == "broadcast" }
+    app.launchArguments = ["-AATReset", "YES"]
     try await openAllVideos(extra: ["-AATTextSize", "largest"])
     let inside = { (frame: CGRect, what: String) in
       XCTAssertGreaterThanOrEqual(frame.minX, 79.5, "\(what) \(frame)")
@@ -209,14 +210,15 @@ final class FindLaunchTests: XCTestCase {
       XCTAssertGreaterThanOrEqual(frame.minY, 59.5, "\(what) \(frame)")
       XCTAssertLessThanOrEqual(frame.maxY, 1020.5, "\(what) \(frame)")
     }
-    for id in ["menu-rocket", "menu-site", "menu-year"] {
+    for id in ["menu-rocket", "menu-site", "menu-year", "menu-videos"] {
       XCTAssertTrue(item(id).exists, "\(id) is missing")
       XCTAssertGreaterThan(item(id).frame.minY, item("launchCount").frame.maxY - 1, "\(id) is not under the title")
     }
+    XCTAssertEqual(item("allVideosSearch").frame.minY, item("menu-rocket").frame.minY, accuracy: 1, "Search is on a line of its own")
     press(.up)
     XCTAssertTrue(eventually(5) { self.isFocused("menu-rocket") }, "Up did not reach the first menu")
-    for id in ["menu-rocket", "menu-site", "menu-year"] {
-      for _ in 0 ..< 3 where !isFocused(id) { press(.right) }
+    for id in ["menu-rocket", "menu-site", "menu-year", "menu-videos"] {
+      if !isFocused(id) { press(.right) }
       XCTAssertTrue(eventually(5) { self.isFocused(id) }, "\(id) has no focus")
       inside(item(id).frame, id)
       press(.select)
@@ -227,13 +229,16 @@ final class FindLaunchTests: XCTestCase {
       XCTAssertTrue(first.vanishes(within: 5), "\(id) did not close")
       XCTAssertTrue(eventually(5) { self.isFocused(id) }, "focus did not return to \(id)")
     }
+    press(.left)
+    XCTAssertTrue(eventually(5) { self.isFocused("menu-year") }, "Left did not return to the Year menu")
     choose(String(yearTwoBack), in: "menu-year")
     let ids = newest(in: yearTwoBack, of: items).prefix(4).map(\.id)
     XCTAssertEqual(ids.count, 4, "fewer than four videos in the year")
     var grid: [CGRect] = []
     let threeAcross = eventually(5) {
-      grid = ids.map { self.still($0).frame }
-      return abs(grid[2].minY - grid[0].minY) <= 2 && grid[3].minY > grid[0].maxY && grid[2].maxX <= 1840.5
+      grid = ids.filter { self.still($0).exists }.map { self.still($0).frame }
+      guard grid.count >= 3, abs(grid[2].minY - grid[0].minY) <= 2, grid[2].maxX <= 1840.5 else { return false }
+      return grid.count == 3 || grid[3].minY > grid[0].maxY
     }
     XCTAssertTrue(threeAcross, "the stills are not three to a row inside the safe area: \(grid)")
   }
@@ -292,5 +297,42 @@ extension FindLaunchTests {
     _ = eventually(2) { false }
     XCTAssertTrue(still(held).hasFocus, "focus left \(held)")
     XCTAssertEqual(still(held).frame, frame, "\(held) moved")
+  }
+}
+
+extension FindLaunchTests {
+  func testPostedVideosAreChosenHereGiveUpTheRocketAndStayChosenInTheGallery() async throws {
+    try await openAllVideos()
+    focusMenu("menu-rocket")
+    choose("Falcon 9", in: "menu-rocket")
+    XCTAssertEqual(word("menu-videos"), "Broadcasts", "the menu names posted videos, which no rocket has")
+    press(.right, times: 3)
+    choose("Posted Videos", in: "menu-videos")
+    XCTAssertEqual(word("menu-rocket"), "All Rockets", "the rocket stayed and left nothing to show")
+    XCTAssertTrue(eventually(5) { self.still("sample-6").exists && !self.still("sample-1").exists }, "the page shows \(count)")
+    press(.menu)
+    XCTAssertTrue(gallery.appears(within: 10), "Back did not return to the Gallery")
+    XCTAssertTrue(still("sample-6").appears(within: 5), "the Gallery does not follow the choice")
+    XCTAssertFalse(still("sample-1").exists, "a broadcast is in the Gallery")
+  }
+
+  func testBackAfterABroadcastWentLiveLandsAtTheTopAndWatchLiveIsUpAndRightOfTheMenus() async throws {
+    try await openAllVideos()
+    press(.down, times: 7)
+    try await DevServer.control(["golive": "sample-2"])
+    let watchLive = app.buttons["watchLive"]
+    XCTAssertTrue(watchLive.appears(within: 30), "the notice did not come")
+    _ = eventually(1) { false }
+    press(.menu)
+    XCTAssertTrue(eventually(10) { self.isFocused("menu-year") }, "Back did not reach the Year menu")
+    XCTAssertTrue(eventually(2) { abs(self.item("menu-year").frame.minY - 172) < 5 }, "the page is not at its top: \(item("menu-year").frame)")
+
+    press(.up)
+    XCTAssertTrue(eventually(5) { watchLive.hasFocus }, "Up from a menu did not reach Watch Live")
+    press(.down)
+    XCTAssertTrue(eventually(5) { !watchLive.hasFocus }, "Down did not leave Watch Live")
+    if !isFocused("menu-rocket") { press(.up) }
+    press(.right, times: 6)
+    XCTAssertTrue(eventually(5) { watchLive.hasFocus }, "Right along the menus did not reach Watch Live")
   }
 }

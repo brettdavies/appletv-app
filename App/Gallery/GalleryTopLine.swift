@@ -3,91 +3,89 @@ import SwiftUI
 
 struct GalleryTopLine: View {
   static let firstWidth: CGFloat = 620
-  static let addedWidth: CGFloat = 480
+  static let largestTextFirstWidth: CGFloat = 760
 
   let wanted: TopLineContent
   let focus: FocusState<GalleryFocus?>.Binding
   let onNextLaunch: (String) -> Void
-  let onWatchLive: ([Video]) -> Void
+  let onWatchLive: () -> Void
   let onMultiview: () -> Void
   let onSearch: () -> Void
   let onSettings: () -> Void
 
   @Environment(\.dynamicTypeSize) private var textSize
   @State private var kept: TopLineContent?
+  /// The first button's width when focus came to the line, held until focus leaves so that no button moves.
+  @State private var firstWidth: CGFloat?
 
-  private var hasFocus: Bool {
+  private var focused: TopLineContent.Button? {
     switch focus.wrappedValue {
-    case .nextLaunch?, .multiview?, .addedLive?, .search?, .settings?: true
-    default: false
+    case .nextLaunch?: .first
+    case .multiview?: .multiview
+    case .search?: .search
+    case .settings?: .settings
+    default: nil
     }
   }
 
   var body: some View {
-    let shown = TopLineContent.next(
-      current: kept ?? wanted, wanted: wanted, hasFocus: hasFocus, addedHasFocus: focus.wrappedValue == .addedLive
-    )
+    let shown = TopLineContent.next(current: kept ?? wanted, wanted: wanted, focused: focused)
     HStack(spacing: GlassMetrics.buttonSpacing) {
-      if let first = shown.first { firstButton(first, in: shown) }
+      if let first = shown.first {
+        firstButton(first)
+      } else if focused != nil, let firstWidth {
+        Color.clear.frame(width: firstWidth, height: 1)
+      }
       if shown.hasMultiview { multiview }
-      if let added = shown.added { addedButton(added, nextTo: shown.hasMultiview ? .multiview : .settings) }
       Spacer(minLength: GlassMetrics.buttonSpacing)
-      if shown.hasMultiview { search }
+      if shown.hasSearch { search }
       settings
     }
     .focusSection()
     .onChange(of: shown, initial: true) { _, new in kept = new }
+    .onChange(of: focused == nil && shown.first == nil) { _, isGone in
+      if isGone { firstWidth = nil }
+    }
+    .onChange(of: focused == .first && wanted.first == nil) { _, isOver in
+      if isOver { focus.wrappedValue = shown.hasMultiview ? .multiview : .settings }
+    }
   }
 
-  private func firstButton(_ first: TopLineContent.First, in shown: TopLineContent) -> some View {
-    Button {
+  private func firstButton(_ first: TopLineContent.First) -> some View {
+    let widest = textSize.isAccessibilitySize ? Self.largestTextFirstWidth : Self.firstWidth
+    let held = focused == nil ? nil : firstWidth.map(GlassMetrics.contentWidth)
+    return Button {
       switch first {
-      case let .nextLaunch(launchID, _): onNextLaunch(launchID)
-      case .watchLive:
-        let still = wanted.live.filter { video in shown.live.contains { $0.id == video.id } }
-        if !still.isEmpty {
-          onWatchLive(still)
-        } else if shown.added != nil {
-          focus.wrappedValue = .addedLive
-        } else {
-          kept = wanted
-        }
+      case let .nextLaunch(launchID, _, _): onNextLaunch(launchID)
+      case .watchLive: onWatchLive()
       }
     } label: {
       HStack(spacing: 14) {
         switch first {
-        case let .nextLaunch(_, text):
+        case let .nextLaunch(_, text, short):
           Image(systemName: "clock")
-          Text(text).lineLimit(1).truncationMode(.tail)
+          nextLaunchWords(text, short: short)
         case let .watchLive(name): watchLiveWords(name)
         }
       }
-      .frame(maxWidth: GlassMetrics.contentWidth(buttonWidth: Self.firstWidth))
+      .frame(maxWidth: GlassMetrics.contentWidth(buttonWidth: widest))
+      .frame(width: held)
     }
     .buttonStyle(.capsuleGlass)
+    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+      if focused == nil { firstWidth = width }
+    }
     .focused(focus, equals: .nextLaunch)
     .accessibilityLabel(first.label)
     .accessibilityIdentifier(Self.identifier(of: first))
   }
 
-  private func addedButton(_ added: Video, nextTo neighbor: GalleryFocus) -> some View {
-    Button {
-      if let video = wanted.live.first(where: { $0.id == added.id }) {
-        onWatchLive([video])
-      } else {
-        focus.wrappedValue = neighbor
-      }
-    } label: {
-      // At the largest text the line has room for these two words only.
-      HStack(spacing: 14) {
-        if textSize.isAccessibilitySize { Text("Watch Live") } else { watchLiveWords(added.shortName) }
-      }
-      .frame(maxWidth: GlassMetrics.contentWidth(buttonWidth: Self.addedWidth))
+  private func nextLaunchWords(_ text: String, short: String) -> some View {
+    ViewThatFits(in: .horizontal) {
+      if !textSize.isAccessibilitySize { Text(text) }
+      Text(short).minimumScaleFactor(0.7)
     }
-    .buttonStyle(.capsuleGlass)
-    .focused(focus, equals: .addedLive)
-    .accessibilityLabel("Watch Live, \(added.shortName)")
-    .accessibilityIdentifier("watchLiveAdded")
+    .lineLimit(1)
   }
 
   @ViewBuilder private func watchLiveWords(_ name: String) -> some View {

@@ -59,7 +59,7 @@ final class Reconnecting: PlayerFeature {
     spot = ResumeSpot(sampling: context.player, isLive: context.video.isLive)
     spot.wantsToPlay = true
     display.title = context.video.title
-    display.leaveLabel = context.fromMultiview ? "Back to Multiview" : "Go to Gallery"
+    display.leaveLabel = context.fromMultiview ? "Back to Multiview" : "Go Back"
   }
 
   func handle(_ signal: PlayerSignal) {

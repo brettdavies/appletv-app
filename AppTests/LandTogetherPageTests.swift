@@ -92,21 +92,20 @@ final class LandTogetherPageTests: XCTestCase {
     rig.choose(["a", "b", "c"])
     let catalog = rig.services.catalog.state.catalog
 
-    let removed = rig.together.change(to: .ship, in: catalog)
+    rig.together.change(to: .ship, in: catalog)
 
-    XCTAssertEqual(removed, 2)
     XCTAssertEqual(rig.together.mode, .land(.ship))
     XCTAssertEqual(rig.together.choices.ids, ["a"])
     XCTAssertEqual(page(rig).videos.map(\.id), ["a", "d"])
-    XCTAssertEqual(rig.together.change(to: .booster, in: catalog), 0, "a has both kinds")
-    XCTAssertEqual(rig.together.choices.ids, ["a"])
+    rig.together.change(to: .booster, in: catalog)
+    XCTAssertEqual(rig.together.choices.ids, ["a"], "a has both kinds")
   }
 
   func testTheReadyMadePairFollowsTheKind() async throws {
     let rig = try makeRig()
     await rig.openLandPage()
     XCTAssertEqual(try plan(rig).pair.map(\.id), ["a", "b"])
-    _ = rig.together.change(to: .ship, in: rig.services.catalog.state.catalog)
+    rig.together.change(to: .ship, in: rig.services.catalog.state.catalog)
     XCTAssertEqual(try plan(rig).pair.map(\.id), ["a", "d"])
     XCTAssertEqual(try plan(rig).start.map(\.id), ["a", "d"])
   }
@@ -125,7 +124,7 @@ final class LandTogetherPageTests: XCTestCase {
     let rig = try makeRig()
     await rig.openLandPage()
     XCTAssertEqual(LaunchMenus.shownIDs(on: page(rig)).first, LaunchMenus.kindID)
-    _ = rig.together.change(to: .ship, in: rig.services.catalog.state.catalog)
+    rig.together.change(to: .ship, in: rig.services.catalog.state.catalog)
     XCTAssertEqual(LaunchMenus.shownIDs(on: page(rig)).first, LaunchMenus.kindID)
     XCTAssertFalse(LaunchMenus.shownIDs(on: page(rig)).contains(LaunchMenus.rocketID), "ships leave no rocket menu")
     XCTAssertFalse(LaunchMenus.shownIDs(on: page(rig)).contains(LaunchMenus.siteID), "ships leave no site menu")
@@ -134,7 +133,7 @@ final class LandTogetherPageTests: XCTestCase {
   func testStartOpensThePicturesInTheKindOfThePageNotTheOneMultiviewWouldPick() async throws {
     let rig = try makeRig()
     await rig.openLandPage()
-    _ = rig.together.change(to: .ship, in: rig.services.catalog.state.catalog)
+    rig.together.change(to: .ship, in: rig.services.catalog.state.catalog)
     rig.choose(["a", "d"])
     await rig.sync()
     let multiview = try await rig.start()

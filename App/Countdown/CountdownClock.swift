@@ -2,8 +2,8 @@ import AdAstraCore
 import SwiftUI
 
 struct CountdownClock: View {
-  private static let digitWidth: CGFloat = 0.565
-  private static let colonWidth: CGFloat = 0.3
+  /// D-DIN's widest digit. The two digits that change every second share its width, so the clock doesn't shake.
+  private static let digitWidth: CGFloat = 0.512
   /// The empty space D-DIN leaves at the left of a digit.
   private static let leftBearing: CGFloat = 0.05
   /// Centers the digits between the lines above and below: their line box has more empty space above than below.
@@ -61,9 +61,7 @@ struct CountdownClock: View {
     return HStack(spacing: 0) {
       ForEach(Array(text.enumerated()), id: \.offset) { index, character in
         Text(String(character))
-          .frame(
-            width: scale.size * (character == ":" ? Self.colonWidth : Self.digitWidth), alignment: index == 0 ? .leading : .center
-          )
+          .frame(width: index < text.count - 2 ? nil : Self.digitWidth * scale.size)
       }
     }
     .typeStyle(scale)

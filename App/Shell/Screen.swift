@@ -1,7 +1,7 @@
 import AdAstraCore
 
 enum Origin: Equatable {
-  case gallery, allVideos, launchTogether, multiview, search
+  case gallery, allVideos, launchTogether, multiview, search, countdown(String), leftOpen
 }
 
 enum Screen {
@@ -24,16 +24,6 @@ enum Screen {
     switch self {
     case .gallery, .allVideos: true
     default: false
-    }
-  }
-
-  /// The button that leaves an alert for this screen, which is already behind it.
-  var leaveLabel: String {
-    switch self {
-    case .gallery: "Go to Gallery"
-    case .allVideos: "Go to All Videos"
-    case .multiview: "Back to Multiview"
-    default: "Go Back"
     }
   }
 

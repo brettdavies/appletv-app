@@ -2,6 +2,9 @@ import AdAstraCore
 import SwiftUI
 
 struct AllVideosScreen: View {
+  private static let headerID = "header"
+  private static let noticeID = LaunchMenus.idPrefix + "live"
+
   let model: AppModel
 
   @FocusState private var focused: String?
@@ -22,7 +25,7 @@ struct AllVideosScreen: View {
     let services = model.services
     let page = services.launchPage(model.launchChoice, at: services.time.now, calendar: .autoupdatingCurrent)
     let held = focus.flatMap { id in page.videos.contains { $0.id == id } ? id : nil }
-    _pendingFocus = State(initialValue: held)
+    _pendingFocus = State(initialValue: held ?? (focus == LaunchMenus.searchID ? nil : page.videos.first?.id))
     _returnTarget = State(initialValue: held)
     _lastStill = State(initialValue: held)
     _lastMenu = State(initialValue: focus == LaunchMenus.searchID ? focus : nil)
@@ -53,8 +56,11 @@ struct AllVideosScreen: View {
         AllVideosHeader(
           page: page, isDimmed: isDimmed, notice: TroubleRules.notice(for: state, filters: filters, now: now),
           focus: $focused, choose: { choose($0, now: now, calendar: calendar) },
-          onNoticeButton: { await services.perform($0) }, onSearch: { model.handle(.search) }
+          chooseVideos: { choose(videos: $0, from: page.choice, now: now, calendar: calendar) },
+          onNoticeButton: { await services.perform($0) }, onSearch: { model.handle(.search) },
+          onRightOfSearch: { if showsNotice(live) { focused = Self.noticeID } }
         )
+        .id(Self.headerID)
         AllVideosGrid(
           groups: groups, isDimmed: isDimmed, now: now, calendar: calendar, places: services.savedPlaces,
           returnTarget: target, focus: $focused, onAppearing: focusIfReturning, onSelect: { play($0) }
@@ -108,6 +114,7 @@ struct AllVideosScreen: View {
       } else {
         lastStill = new
         lastMenu = nil
+        model.placeOnPage = .allVideos(focus: new)
       }
     }
     .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty)
@@ -130,21 +137,32 @@ struct AllVideosScreen: View {
     Announcer.post(next.countLine)
   }
 
+  private func choose(videos kinds: VideoFilters, from choice: LaunchChoice, now: Date, calendar: Calendar) {
+    services.preferences.filters = kinds
+    choose(choice.showing(kinds), now: now, calendar: calendar)
+  }
+
   private func back(groups: [MonthGroup], hasYearMenu: Bool) {
     let destination = AllVideosBack.destination(
       focused: focused, groups: groups, columns: AllVideosGrid.columnCount(for: textSize), hasYearMenu: hasYearMenu
     )
     guard destination == .top else { return model.handle(.gallery(focus: .allVideos)) }
-    withTransaction(Transaction(animation: nil)) { position.scrollTo(edge: .top) }
+    // The lazy grid only estimates the height of what it has not drawn, so a jump to the top edge can stop above it.
+    withTransaction(Transaction(animation: nil)) { position.scrollTo(id: Self.headerID, anchor: .top) }
     lastStill = nil
     focused = LaunchMenus.yearID
   }
 
+  private func showsNotice(_ live: [Video]) -> Bool { !live.isEmpty && (words.isShowing || atTop) }
+
+  /// As wide as the page, so that Up from any menu reaches it.
   @ViewBuilder private func liveNotice(_ live: [Video]) -> some View {
-    if !live.isEmpty, words.isShowing || atTop {
+    if showsNotice(live) {
       WatchLiveNotice(live: live, showsWords: words.isShowing, model: model)
+        .focused($focused, equals: Self.noticeID)
         .padding(.top, 60)
         .padding(.trailing, StillRow.margin)
+        .frame(maxWidth: .infinity, alignment: .trailing)
         .focusSection()
     }
   }

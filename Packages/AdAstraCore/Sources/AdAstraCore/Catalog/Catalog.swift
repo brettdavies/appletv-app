@@ -102,6 +102,8 @@ public struct LaunchEntry: Sendable, Equatable, Hashable, Identifiable {
   public var landingSite: LandingSite?
   public var landings: [String]
   public var isLiftoffSignedOff: Bool
+  /// A silent clip whose clock follows the time left. The server decides at each play whether it may count.
+  public var countdownClipURL: URL?
 
   public init(
     id: String,
@@ -113,7 +115,8 @@ public struct LaunchEntry: Sendable, Equatable, Hashable, Identifiable {
     rocket: Rocket? = nil,
     landingSite: LandingSite? = nil,
     landings: [String] = [],
-    isLiftoffSignedOff: Bool = false
+    isLiftoffSignedOff: Bool = false,
+    countdownClipURL: URL? = nil
   ) {
     self.id = id
     self.title = title
@@ -125,6 +128,7 @@ public struct LaunchEntry: Sendable, Equatable, Hashable, Identifiable {
     self.landingSite = landingSite
     self.landings = landings
     self.isLiftoffSignedOff = isLiftoffSignedOff
+    self.countdownClipURL = countdownClipURL
   }
 }
 
