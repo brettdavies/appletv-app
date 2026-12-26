@@ -23,7 +23,7 @@ extension LaunchTogether {
   }
 
   /// Pauses everything, moves each picture to the launch clock `requested` (or the start), and starts all at one host time.
-  func begin(clock requested: Double?) {
+  func begin(clock requested: Double?, plays: Bool = true) {
     let joiners = joining
     cancelWork()
     let mine = serial
@@ -47,7 +47,7 @@ extension LaunchTogether {
       tile.player.pause()
       pending.insert(tile.id)
     }
-    viewerWantsPlay = true
+    viewerWantsPlay = plays
     guard !pending.isEmpty else { return }
     run = Run(serial: mine, target: target, pending: pending)
     for tile in group where pending.contains(tile.id) {
@@ -114,7 +114,9 @@ extension LaunchTogether {
     let host = lead.player.hostTime
     for tile in going {
       if tile.phase == .reconnecting { tile.markStarted() }
-      if tile.isLent {
+      if !viewerWantsPlay {
+        tile.liftHeldStill()
+      } else if tile.isLent {
         tile.player.play()
       } else {
         tile.player.start(at: done.placed[tile.id] ?? 0, hostTime: host + StepKeeper.headStart)

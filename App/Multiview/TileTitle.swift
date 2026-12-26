@@ -24,9 +24,10 @@ struct TileTitle: View {
           momentSpeaker.fixedSize()
           Text(moment).typeStyle(.label).fixedSize().frame(minWidth: 0, maxWidth: .infinity, alignment: .leading).clipped()
         }
-      } else if let headsUp, TileLayout.isNarrow(width) {
+      } else if let headsUp, TileLayout.isNarrow(usable) {
         HStack(spacing: 12) {
           speaker
+          if tile.behind == nil { LiveBadge().fixedSize() }
           Text(headsUp).typeStyle(.caption).lineLimit(1).truncationMode(.tail)
         }
       } else {
@@ -55,13 +56,8 @@ struct TileTitle: View {
   private func accessories(_ label: String?) -> some View {
     HStack(spacing: 12) {
       speaker
-      if let label {
-        Text(label).typeStyle(.label)
-      } else if let behind = tile.behind, isLiveNow {
-        Text(behind).typeStyle(.label)
-      } else if isLiveNow {
-        LiveBadge()
-      }
+      if isLiveNow, tile.behind == nil { LiveBadge() }
+      if let words = label ?? (isLiveNow ? tile.behind : nil) { Text(words).typeStyle(.label) }
     }
   }
 }

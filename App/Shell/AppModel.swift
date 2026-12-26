@@ -31,6 +31,8 @@ final class AppModel {
   @ObservationIgnored var shelf = ShelfSignal()
   @ObservationIgnored var openedAt = ContinuousClock.now
   var multiview: MultiviewModel?
+  /// The pictures as the viewer last arranged them.
+  var keptSplit: MultiviewSession?
   @ObservationIgnored var together: TogetherModel?
   /// What was last chosen on each mode page, by whether the page lines up landings.
   @ObservationIgnored var keptChoices: [Bool: (mode: TogetherMode, ids: [String])] = [:]

@@ -85,9 +85,13 @@ extension MultiviewModel {
     if !holdsTimers() { lineTimer = timer(ControlRules.lineSeconds) { $0.liveLine = nil } }
   }
 
-  /// A line kept up for VoiceOver would go on offering a broadcast that is over.
+  /// A line kept up for VoiceOver, or a choice of picture, would go on offering a broadcast that is over.
   private func clearLine(of videos: [Video]) {
     if videos.contains(where: { $0.id == liveLine?.videoID }) { liveLine = nil }
+    if videos.contains(where: { $0.id == incoming?.id }) {
+      incoming = nil
+      requestFocus(soundID.map(MultiviewFocus.tile))
+    }
   }
 
   private func refreshLive() {

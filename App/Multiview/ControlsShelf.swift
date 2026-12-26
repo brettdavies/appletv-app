@@ -16,6 +16,9 @@ struct ControlsShelf: View {
       HStack(alignment: .firstTextBaseline, spacing: 40) {
         ShelfTitle(multiview: multiview, id: controls.subjectID, title: controls.title)
         Spacer(minLength: 0)
+        if multiview.together.readout.isVisible {
+          SharedClockText(clock: multiview.together.readout).fixedSize().layoutPriority(1)
+        }
         if let label = remoteLabel { RemoteLabelView(label: label).layoutPriority(1) }
       }
       #if DEBUG
@@ -62,6 +65,8 @@ struct ControlsShelf: View {
 }
 
 private struct ButtonsRow: View {
+  private static let removeGap: CGFloat = 120
+
   let buttons: [ControlButton]
   var focus: FocusState<MultiviewFocus?>.Binding
   @Binding var pending: MultiviewFocus?
@@ -72,6 +77,7 @@ private struct ButtonsRow: View {
     ScrollView(.horizontal) {
       HStack(spacing: GlassMetrics.buttonSpacing) {
         ForEach(buttons, id: \.self) { button in
+          if button == .remove { Spacer(minLength: Self.removeGap) }
           Button(button.title) { onPress(button) }
             .buttonStyle(.capsuleGlass)
             .accessibilityHint(backHint == .button(button) ? ControlRules.pressBackWhenDone : "")
@@ -80,6 +86,7 @@ private struct ButtonsRow: View {
         }
       }
       .padding(.vertical, 16)
+      .frame(minWidth: 1920 - 2 * ControlsShelf.margin, alignment: .leading)
     }
     .scrollClipDisabled()
     .focusSection()
@@ -98,7 +105,7 @@ private struct ShelfTitle: View {
         .foregroundStyle(Palette.coolWhite)
         .lineLimit(1)
         .truncationMode(.tail)
-      if let tile = id.flatMap(multiview.tile) { ShelfStatus(tile: tile) }
+      if let tile = id.flatMap(multiview.tile) { ShelfStatus(tile: tile, showsProgress: !multiview.together.isOn) }
     }
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("controlsTitle")
@@ -108,6 +115,7 @@ private struct ShelfTitle: View {
 /// The one part of the shelf that changes every second.
 private struct ShelfStatus: View {
   let tile: TileModel
+  let showsProgress: Bool
   private let assistive = AssistiveState.shared
 
   var body: some View {
@@ -116,7 +124,7 @@ private struct ShelfStatus: View {
         Text(words)
       } else if tile.video.isLive {
         if let behind = tile.behind { Text(behind) } else { LiveBadge() }
-      } else if let progress = tile.readout.progress {
+      } else if showsProgress, let progress = tile.readout.progress {
         Text(progress)
       }
       if tile.phase == .playing, tile.video.isLive, let headsUp = tile.headsUp {

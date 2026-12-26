@@ -32,15 +32,22 @@ final class MultiviewChangesTests: XCTestCase {
     XCTAssertEqual(rig.model.focusRequest?.target, .row("old2"))
   }
 
-  func testAFifthVideoReplacesTheOneWithTheSoundAtItsPositionAndTakesTheSound() async throws {
+  func testAFifthVideoReplacesThePictureTheViewerChoosesAndTheSoundStays() async throws {
     let rig = try await started(4)
     rig.model.downPressed(on: "v4")
-    rig.model.moved(to: "v2")
+    rig.model.focusMoved(to: .row("old1"))
     let replaced = rig.fake("v2")
     try rig.model.add(row(rig, "old1"))
+    XCTAssertEqual(rig.model.tiles.map(\.id), ["v1", "v2", "v3", "v4"], "it replaced a picture before one was chosen")
+    XCTAssertEqual(rig.model.focusRequest?.target, .tile("v1"))
+    XCTAssertEqual(rig.model.controls.title, "Choose the picture to replace.")
+    rig.model.focusMoved(to: .tile("v1"))
+    rig.model.focusMoved(to: .tile("v2"))
+    XCTAssertEqual(rig.model.soundID, "v1", "choosing moved the sound")
+    rig.model.selectHold = nil
+    XCTAssertFalse(rig.model.pressed("v2"))
     XCTAssertEqual(rig.model.tiles.map(\.id), ["v1", "old1", "v3", "v4"])
-    XCTAssertEqual(rig.model.soundID, "old1")
-    XCTAssertEqual(rig.unmuted, ["old1"])
+    XCTAssertEqual(rig.unmuted, ["v1"])
     XCTAssertTrue(replaced.isClosed)
     XCTAssertEqual(rig.made.all.count, 5)
     XCTAssertEqual(rig.openPlayers, 4)
@@ -142,5 +149,15 @@ final class MultiviewChangesTests: XCTestCase {
     XCTAssertLessThanOrEqual(most, 4)
     rig.model.close()
     XCTAssertEqual(rig.openPlayers, 0)
+  }
+
+  func testBackWhileChoosingWhatToReplaceReturnsToTheVideoAndChangesNothing() async throws {
+    let rig = try await started(4)
+    rig.model.downPressed(on: "v4")
+    try rig.model.add(row(rig, "old1"))
+    XCTAssertTrue(rig.model.closeControlsOnBack())
+    XCTAssertTrue(rig.model.controls.isOpen, "Back closed the controls")
+    XCTAssertEqual(rig.model.focusRequest?.target, .row("old1"))
+    XCTAssertEqual(rig.model.tiles.map(\.id), ["v1", "v2", "v3", "v4"])
   }
 }

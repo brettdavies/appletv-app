@@ -74,7 +74,7 @@ final class MultiviewTests: MultiviewUITestCase {
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(wait { tiles.count == 4 }, "the row did not add a picture")
 
-    try await aBroadcastGoingLiveReplacesTheOneWithTheSound()
+    try await aBroadcastGoingLiveIsOnePressAwayAndLeavesTheSound()
   }
 
   private func selectThenBackKeepsTheTile(_ chosen: String) async throws {
@@ -122,7 +122,7 @@ final class MultiviewTests: MultiviewUITestCase {
     XCTAssertTrue(wait { shellState.contains("players=0") }, "a player stayed open after Back: \(shellState)")
   }
 
-  private func aBroadcastGoingLiveReplacesTheOneWithTheSound() async throws {
+  private func aBroadcastGoingLiveIsOnePressAwayAndLeavesTheSound() async throws {
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(wait { !controlsAreOpen }, "Back did not close the controls")
     let ids = tiles.map(\.id)
@@ -130,13 +130,12 @@ final class MultiviewTests: MultiviewUITestCase {
     try await DevServer.control(["golive": "sample-2"])
     let line = app.staticTexts["liveLine"]
     XCTAssertTrue(line.appears(within: 30), "no line for the broadcast that went live")
-    XCTAssertTrue(line.label.hasPrefix("Sample Flight 2 is live. Press Down "), "the line reads \(line.label)")
+    XCTAssertTrue(line.label.hasPrefix("Sample Flight 2 is live. Press "), "the line reads \(line.label)")
     XCTAssertEqual(tiles.map(\.id), ids, "the line changed the pictures")
-    for _ in 0 ..< 2 where !controlsAreOpen {
-      XCUIRemote.shared.press(.down)
-      _ = wait(upTo: 3) { controlsAreOpen }
-    }
-    XCTAssertTrue(controlsAreOpen, "Down did not open the controls")
+    let heard = sound
+    XCUIRemote.shared.press(line.label.contains("Press Up") ? .up : .down)
+    XCTAssertTrue(wait { controlsAreOpen }, "the press the line names did not open the controls")
+    XCTAssertEqual(sound, heard, "the sound moved on the way")
     XCTAssertTrue(wait { element("add-sample-2").hasFocus }, "focus did not go to the new broadcast")
     XCTAssertTrue(
       element("add-sample-2").label.hasPrefix("Replace with Sample Flight 2"), element("add-sample-2").label

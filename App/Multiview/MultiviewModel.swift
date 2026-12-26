@@ -15,6 +15,8 @@ final class MultiviewModel {
   var isLiningUp = false
   var liveLine: LiveLine?
   var focusRequest: FocusRequest?
+  /// The video waiting for the viewer to choose the picture it replaces.
+  var incoming: Video?
 
   let services: AppServices
 
@@ -41,6 +43,8 @@ final class MultiviewModel {
   @ObservationIgnored let onAllEnded: @MainActor () -> Void
   @ObservationIgnored var onWatch: @MainActor (Video) -> Void = { _ in }
   @ObservationIgnored private var lastOver: TileModel?
+  @ObservationIgnored private var hasShownPicture = false
+  @ObservationIgnored let openedIDs: [String]
 
   init(
     services: AppServices, session: MultiviewSession,
@@ -49,6 +53,7 @@ final class MultiviewModel {
   ) {
     self.services = services
     self.session = session
+    openedIDs = session.videos.map(\.id)
     self.holdsTimers = holdsTimers
     self.onAllEnded = onAllEnded
   }
@@ -57,14 +62,14 @@ final class MultiviewModel {
   var isFullScreen: Bool { fullScreenID != nil || isUnderPlayer }
   var moreLine: String? {
     let more = session.hiddenLive.count
-    return more > 0 && !together.isOn ? TileWords.moreLive(more, presses: pressesToControls) : nil
+    return more > 0 && !together.isOn ? TileWords.moreLive(more, press: pressToControls) : nil
   }
 
   var liveWords: String? {
-    liveLine.map { TileWords.liveLine($0.title, canAdd: $0.canAdd, presses: pressesToControls) }
+    liveLine.map { TileWords.liveLine($0.title, canAdd: $0.canAdd, press: pressToControls) }
   }
 
-  private var pressesToControls: Int { showsControlsHint ? 1 : 2 }
+  private var pressToControls: PressDirection { showsControlsHint ? .down : .up }
 
   /// What the viewer is told when nothing is left to play. A recording that has run out needs no words.
   var endingAlert: AppAlert? {
@@ -116,8 +121,7 @@ final class MultiviewModel {
 
   func togglePlayPause() {
     noteActivity()
-    guard !holdsStart else { return }
-    if together.isOn { return together.togglePlayPause() }
+    if holdsStart || together.isOn { return together.togglePlayPause() }
     soundID.flatMap(tile)?.togglePlayPause()
   }
 
@@ -132,7 +136,7 @@ final class MultiviewModel {
     guard !holdsTimers() else { return }
     if controls.isOpen {
       if tiles.count > 1 { closing = timer(ControlRules.closeSeconds) { $0.closeControlsByTimer() } }
-    } else {
+    } else if hasShownPicture {
       idle = timer(Self.idleSeconds) { $0.isIdle = true }
     }
   }
@@ -166,6 +170,10 @@ final class MultiviewModel {
 
   func received(_ report: TileReport, from tile: TileModel) {
     switch report {
+    case .shown:
+      guard !hasShownPicture else { return }
+      hasShownPicture = true
+      noteActivity()
     case .stalled:
       if session.recordStall(at: services.time.now) { applyToAll() }
       together.stalled(tile)

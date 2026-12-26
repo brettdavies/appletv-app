@@ -80,7 +80,7 @@ final class TogetherPageTests: LaunchTogetherUITestCase {
     let order = ["control-liftoff", "control-nextMoment", "control-remove"]
     let positions = order.map { element($0).frame.minX }
     XCTAssertEqual(positions, positions.sorted(), "the buttons are not in order from the left: \(positions)")
-    XCTAssertFalse(sharedClock.exists, "the clock stayed over the open controls")
+    XCTAssertTrue(sharedClock.exists, "the clock left with the controls open")
 
     liftoff()
     focus("control-nextMoment")

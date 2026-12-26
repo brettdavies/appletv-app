@@ -129,6 +129,7 @@ private struct TileButton: View {
     .multiviewFocus(.tile(tile.id), focus, pending: $pending)
     .onMoveCommand { direction in
       if direction == .down { multiview.downPressed(on: tile.id) }
+      if direction == .up { multiview.upPressed(on: tile.id) }
     }
     .accessibilityActions {
       if !multiview.controls.isOpen { Button("Show Controls") { multiview.showControls(for: tile.id) } }

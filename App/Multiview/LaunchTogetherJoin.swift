@@ -41,7 +41,7 @@ extension LaunchTogether {
       tile.handOver()
       going.removeAll { $0.id == id }
     }
-    resumeAfterPause(going)
+    if viewerWantsPlay { resumeAfterPause(going) }
   }
 
   func added(_ new: [TileModel]) {

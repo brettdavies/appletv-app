@@ -25,6 +25,10 @@ public struct TileDescription: Sendable, Equatable {
   }
 }
 
+public enum PressDirection: String, Sendable {
+  case up = "Up", down = "Down"
+}
+
 public enum TileWords {
   public static func status(_ phase: TilePhase) -> String? {
     switch phase {
@@ -58,20 +62,17 @@ public enum TileWords {
 
   public static func cannotPlay(_ title: String) -> String { "\(title) can't play." }
 
-  public static func moreLive(_ count: Int, presses: Int = 1) -> String {
+  public static func moreLive(_ count: Int, press: PressDirection = .down) -> String {
     count == 1
-      ? "1 more broadcast is live. \(pressDown(presses)) to see it."
-      : "\(count) more broadcasts are live. \(pressDown(presses)) to see them."
+      ? "1 more broadcast is live. Press \(press.rawValue) to see it."
+      : "\(count) more broadcasts are live. Press \(press.rawValue) to see them."
   }
 
   public static func isLive(_ title: String) -> String { "\(title) is live." }
 
-  /// From an upper picture the first press moves to the one below, and the second opens the controls.
-  public static func liveLine(_ title: String, canAdd: Bool, presses: Int = 1) -> String {
-    "\(isLive(title)) \(pressDown(presses)) to \(canAdd ? "add" : "see") it."
+  public static func liveLine(_ title: String, canAdd: Bool, press: PressDirection = .down) -> String {
+    "\(isLive(title)) Press \(press.rawValue) to \(canAdd ? "add" : "see") it."
   }
-
-  private static func pressDown(_ times: Int) -> String { times == 1 ? "Press Down" : "Press Down twice" }
 
   public static func controlsFor(_ title: String) -> String { "Controls are for \(title)." }
 
