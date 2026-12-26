@@ -9,6 +9,7 @@ extension AppModel {
     case .allVideos: .allVideos
     case .search: .search
     case .launchTogether: .launchTogether
+    case let .countdown(launchID): .countdown(launchID)
     default: .gallery
     }
   }
@@ -20,7 +21,17 @@ extension AppModel {
     case .search: show(.search(focus: videoID))
     case .launchTogether: show(.launchTogether)
     case .multiview: returnToMultiview()
+    case let .countdown(launchID): returnToCountdown(launchID, on: videoID)
+    case .leftOpen: reopenWhatWasOpen(on: videoID)
     }
+  }
+
+  /// A countdown plays its own broadcast as soon as that is live, so Back from that one leads past it.
+  private func returnToCountdown(_ launchID: String, on videoID: String?) {
+    let own = services.catalog.state.catalog?.videos.filter { $0.launchID == launchID } ?? []
+    if own.contains(where: { $0.isLive || $0.id == videoID }) { return goBack(to: .gallery, on: videoID) }
+    show(.countdown(launchID: launchID))
+    hold(linkedLaunch: launchID)
   }
 
   func openSearch() {

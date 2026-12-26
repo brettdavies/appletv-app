@@ -14,7 +14,7 @@ struct RootView: View {
     .alert(
       model.alert?.title ?? "", isPresented: alertIsShown, presenting: model.alert,
       actions: { alert in actions(for: alert) },
-      message: { alert in if let words = alert.message ?? model.next(after: alert)?.message { Text(words) } }
+      message: { alert in if let words = model.message(of: alert) { Text(words) } }
     )
     .onOpenURL { model.handle(url: $0) }
     .onChange(of: scenePhase) { _, phase in model.scenePhaseChanged(phase) }
@@ -48,7 +48,7 @@ struct RootView: View {
 
   @ViewBuilder private func actions(for alert: AppAlert) -> some View {
     if let next = model.next(after: alert) { Button(next.title) { model.handle(next.request) } }
-    Button(model.screen.leaveLabel, role: .cancel) {}
+    Button("OK", role: .cancel) {}
   }
 }
 

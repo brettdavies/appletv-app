@@ -73,7 +73,7 @@ final class LinkTests: XCTestCase {
     XCTAssertEqual(fixture.model.multiview?.soundID, "v6")
   }
 
-  func testAnUnknownOrUnplayableIdOrAWebAddressBehavesLikeOpen() async throws {
+  func testALinkThatNamesNothingPlayableOpensNoVideo() async throws {
     let nothing = [Feed.video("old"), Feed.video("gone", stream: false), Feed.video("later", state: "upcoming")]
     for link in [
       "adastratv://play/missing", "adastratv://video/missing", "adastratv://countdown/missing",
@@ -81,11 +81,8 @@ final class LinkTests: XCTestCase {
       "adastratv://video/https%3A%2F%2Fevil.example%2Fa.m3u8", "adastratv://play/../../x",
     ] {
       let fixture = try await linked(link, nothing)
-      XCTAssertEqual(fixture.model.screen.name, "gallery", link)
       XCTAssertTrue(fixture.bin.players.isEmpty, link)
     }
-    let fixture = try await linked("adastratv://play/missing", [Feed.live("now")])
-    XCTAssertEqual(playing(fixture)?.id, "now", "an unknown id did what opening does")
   }
 
   func testALinkToSomethingNoLongerListedSaysSo() async throws {
@@ -97,12 +94,26 @@ final class LinkTests: XCTestCase {
       let alert = try XCTUnwrap(fixture.model.alert)
       XCTAssertEqual(alert.message, words)
       XCTAssertEqual(fixture.model.next(after: alert)?.title, "All Videos")
-      XCTAssertEqual(fixture.model.screen.name, "gallery", link)
     }
-    var fixture = try await linked("adastratv://play/old", [Feed.video("old")])
+    let fixture = try await linked("adastratv://play/old", [Feed.video("old")])
     XCTAssertNil(fixture.model.alert)
-    fixture = try await linked("adastratv://play/missing", [Feed.live("now")])
-    XCTAssertNil(fixture.model.alert, "the alert is over the live video")
+  }
+
+  func testADeadLinkSaysSoOverWhatIsOpenAndLeavesItOpen() async throws {
+    for videos in [[Feed.video("old")], [Feed.live("now"), Feed.video("old")]] {
+      let fixture = try AppFixture(test: self)
+      fixture.serve(Feed.data(videos))
+      fixture.model.start()
+      let ok = await waitUntil { fixture.catalogIsFresh && fixture.model.screen.name != "opening" }
+      XCTAssertTrue(ok)
+      fixture.model.handle(.watch(.recorded, WatchOptions()))
+      let players = fixture.bin.players.count
+      try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://countdown/missing")))
+      await settle()
+      XCTAssertEqual(playing(fixture)?.id, Video.recorded.id, "the video was closed")
+      XCTAssertEqual(fixture.bin.players.count, players)
+      XCTAssertEqual(fixture.model.alert?.title, "Countdown Not Available")
+    }
   }
 
   func testTheAlertGoesWhenAnotherLinkOpensAVideo() async throws {

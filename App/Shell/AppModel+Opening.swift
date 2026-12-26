@@ -145,9 +145,11 @@ extension AppModel {
       }
       if waitsForFresh { return }
       pendingLink = nil
-      perform(.rules(openingRules(in: catalog, now: now)))
-      if case .gallery = screen, case .ready(_, .fresh) = services.catalog.state { alert = .linkIsGone(link) }
-      return
+      switch screen {
+      case .opening, .trouble: perform(.rules(openingRules(in: catalog, now: now)))
+      default: break
+      }
+      return report(link)
     }
     switch screen {
     case .opening: break
@@ -157,6 +159,20 @@ extension AppModel {
     default: return
     }
     perform(.rules(openingRules(in: catalog, now: now)))
+  }
+
+  /// Takes a link that leads nowhere out of the way of what a return to the app does.
+  func deadLink(in state: CatalogState) -> DeepLink? {
+    guard let link = pendingLink, let catalog = state.catalog,
+          landing(for: link, in: catalog, now: services.time.now) == nil
+    else { return nil }
+    pendingLink = nil
+    return link
+  }
+
+  /// Only a fresh list can say that something is gone.
+  func report(_ link: DeepLink) {
+    if case .ready(_, .fresh) = services.catalog.state { alert = .linkIsGone(link) }
   }
 
   func openingRules(in catalog: Catalog, now: Date) -> Opening {

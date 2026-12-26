@@ -108,6 +108,7 @@ struct AllVideosScreen: View {
       } else {
         lastStill = new
         lastMenu = nil
+        model.placeOnPage = .allVideos(focus: new)
       }
     }
     .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty)

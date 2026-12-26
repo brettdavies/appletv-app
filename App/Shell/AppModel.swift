@@ -30,6 +30,9 @@ final class AppModel {
   @ObservationIgnored var searchOrigin = Origin.gallery
   @ObservationIgnored var shelf = ShelfSignal()
   @ObservationIgnored var openedAt = ContinuousClock.now
+  /// The page on screen, with what has focus on it.
+  @ObservationIgnored var placeOnPage: Screen?
+  @ObservationIgnored var leftOpen: LeftOpen?
   var multiview: MultiviewModel?
   @ObservationIgnored var together: TogetherModel?
   /// What was last chosen on each mode page, by whether the page lines up landings.
@@ -130,6 +133,7 @@ final class AppModel {
   func setScreen(_ next: Screen) {
     clearStill()
     alert = nil
+    placeOnPage = nil
     if case .gallery = next { launchChoice = LaunchChoice() }
     if next.endsSearch { searchText = "" }
     keepTogether(for: next)
