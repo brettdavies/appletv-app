@@ -78,7 +78,7 @@ extension AppModel {
         return show(.launchTogether)
       }
       if let kind = mode.landingKind, together?.mode != mode {
-        _ = together?.change(to: kind, in: services.catalog.state.catalog)
+        together?.change(to: kind, in: services.catalog.state.catalog)
       }
       if together?.choices.ids.contains(id) == false { together?.press(id) }
       return show(.launchTogether)

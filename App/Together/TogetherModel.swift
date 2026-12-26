@@ -53,12 +53,11 @@ final class TogetherModel {
     return TogetherPlan(mode: mode, chosen: chosen, pair: pair, start: start)
   }
 
-  /// Lines Land Together up on `kind`, and keeps the chosen launches that have it. Says how many it took out.
-  func change(to kind: LandingKind, in catalog: Catalog?) -> Int {
+  /// Lines Land Together up on `kind`, and keeps the chosen launches that have it.
+  func change(to kind: LandingKind, in catalog: Catalog?) {
     mode = .land(kind)
     let removed = catalog.map { choices.drop(notOffering: kind, in: $0) } ?? 0
     removedLine = TogetherWords.removedAnnouncement(count: removed, kind: kind)
-    return removed
   }
 
   @discardableResult

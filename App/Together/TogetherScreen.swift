@@ -149,7 +149,7 @@ struct TogetherScreen: View {
   }
 
   private func choose(kind: LandingKind, _ together: TogetherModel) {
-    _ = together.change(to: kind, in: services.catalog.state.catalog)
+    together.change(to: kind, in: services.catalog.state.catalog)
     lastStill = nil
     if let words = together.removedLine { Announcer.post(words) }
   }
