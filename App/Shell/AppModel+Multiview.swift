@@ -105,8 +105,10 @@ extension AppModel {
   }
 
   func topLine(live: [Video], nextLaunch: TopLineContent.First?, hasVideos: Bool) -> TopLineContent {
-    GalleryRules.topLine(
-      live: live, nextLaunch: nextLaunch, hasVideos: hasVideos, hasArrangement: arrangement(live: live) != nil
+    let arranged = arrangement(live: live).map { Set($0.videos.map(\.id)) }
+    return GalleryRules.topLine(
+      live: live, nextLaunch: nextLaunch, hasVideos: hasVideos,
+      hasArrangement: arranged.map { $0 != Set(live.map(\.id)) } ?? false
     )
   }
 
