@@ -64,6 +64,8 @@ extension AppModel {
   /// first, for the recording or what is live next, and the alert is dropped if the viewer has moved on.
   private func show(_ alert: AppAlert?) {
     guard case .hasEnded = alert else { return self.alert = alert }
+    // The video that Back led to is already playing.
+    if case .player = screen { return }
     let screens = history.count
     let (catalog, time) = (services.catalog, services.time)
     Task { [weak self] in
