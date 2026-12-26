@@ -31,7 +31,10 @@ final class ShelfLargeCatalogTests: XCTestCase {
     XCTAssertLessThan(data.count, CatalogDecoder.maxBytes)
     fetcher.reply(.file(data))
     let location = try CatalogLocation(address: "\(Build.serverRoot)/catalog.json")
-    let loader = ShelfLoader(location: location, isDebug: false, fetcher: fetcher, time: time, calendar: NextFixture.calendar())
+    let loader = ShelfLoader(
+      location: location, isDebug: false, fetcher: fetcher, time: time, calendar: NextFixture.calendar(),
+      savedFile: FileManager.default.temporaryDirectory.appending(path: "shelf-large.json")
+    )
     let clock = ContinuousClock()
     var items: [ShelfItem] = []
     let took = await clock.measure { items = await loader.load() }
