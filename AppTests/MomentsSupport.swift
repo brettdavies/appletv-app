@@ -52,11 +52,13 @@ enum MomentsData {
 }
 
 extension Video {
-  static func flown(id: String = "sample-1", live: Bool = false, launch: String? = MomentsData.launchID) -> Video {
+  static func flown(
+    id: String = "sample-1", live: Bool = false, launch: String? = MomentsData.launchID, seconds: Int = 86400
+  ) -> Video {
     Video(
       id: id, kind: .broadcast, title: "Sample Flight", description: "About the flight.",
       date: Date(timeIntervalSince1970: 1_800_000_000), state: live ? .live : .ended,
-      streamURL: URL(string: PlaybackManifest.address(id)), durationSeconds: live ? nil : 86400, launchID: launch
+      streamURL: URL(string: PlaybackManifest.address(id)), durationSeconds: live ? nil : seconds, launchID: launch
     )
   }
 

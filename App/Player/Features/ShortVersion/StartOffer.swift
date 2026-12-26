@@ -5,16 +5,20 @@ import UIKit
 @MainActor
 final class StartOffer: PlayerFeature {
   static let window: Double = 8
+  /// From this length on, the good part is hard to find without the offer, so it stays until a press.
+  static let longVideoSeconds = 3 * 3600
 
   private let context: any PlayerContext
   private var isSpent: Bool
   private var firstFrameAt: Date?
 
-  private lazy var presenter: LiveOfferPresenter = .init(lifetime: LiveOffer.lifetime, actions: [])
+  private lazy var presenter: LiveOfferPresenter = .init(lifetime: staysUntilAPress ? .infinity : LiveOffer.lifetime, actions: [])
   private lazy var titleView: AnyView = .init(OfferTitle(state: presenter.title))
   private lazy var keepWatching: UIAction = .init(
     title: "Keep Watching", identifier: UIAction.Identifier("startOffer.keepWatching")
   ) { [weak self] _ in self?.presenter.close() }
+
+  private var staysUntilAPress: Bool { (context.video.durationSeconds ?? 0) >= Self.longVideoSeconds }
 
   var chrome: PlayerChrome {
     var chrome = PlayerChrome()
@@ -41,6 +45,8 @@ final class StartOffer: PlayerFeature {
       spend()
     case .tick:
       openIfDue(reel)
+    case .transportBar(visible: true) where presenter.isShowing && staysUntilAPress:
+      presenter.close()
     default:
       break
     }
