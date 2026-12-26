@@ -2,6 +2,8 @@ import AdAstraCore
 import SwiftUI
 
 struct TogetherScreen: View {
+  private static let headerID = "header"
+
   let model: AppModel
 
   @FocusState private var focused: String?
@@ -96,6 +98,7 @@ struct TogetherScreen: View {
           focus: $focused, choose: { choose($0, together, now: now, calendar: calendar) },
           chooseKind: { choose(kind: $0, together) }, onNoticeButton: { await services.perform($0) }
         )
+        .id(Self.headerID)
         AllVideosGrid(
           groups: MonthGroups.groups(from: page.videos, calendar: calendar, byYear: page.groupsByYear),
           isDimmed: isDimmed, now: now, calendar: calendar, places: nil, returnTarget: still,
@@ -186,9 +189,13 @@ struct TogetherScreen: View {
       columns: TogetherLayout.columns(for: textSize), hasYearMenu: page.showsYearMenu && !isDimmed
     )
     guard destination == .top else { return model.leaveTogetherPage() }
-    withTransaction(Transaction(animation: nil)) { position.scrollTo(edge: .top) }
+    showHeader()
     lastStill = nil
     focused = LaunchMenus.yearID
+  }
+
+  private func showHeader() {
+    withTransaction(Transaction(animation: nil)) { position.scrollTo(id: Self.headerID, anchor: .top) }
   }
 
   @ViewBuilder private func liveNotice(_ live: [Video]) -> some View {
