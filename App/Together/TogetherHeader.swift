@@ -9,13 +9,21 @@ struct TogetherHeader: View {
   let choose: (LaunchChoice) -> Void
   let chooseKind: (LandingKind) -> Void
   let onNoticeButton: (TroubleButton) async -> Void
+  @Environment(\.dynamicTypeSize) private var textSize
   private let assistive = AssistiveState.shared
+
+  private var titleLayout: AnyLayout {
+    textSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+      : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 22))
+  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: TogetherLayout.menusGap) {
-      HStack(alignment: .firstTextBaseline, spacing: 22) {
+      titleLayout {
         Text(page.kind == nil ? "Launch Together" : "Land Together")
           .typeStyle(.title1)
+          .lineLimit(1)
           .foregroundStyle(Palette.coolWhite)
           .accessibilityAddTraits(.isHeader)
         Text(page.countLabel)

@@ -1,7 +1,6 @@
 import SwiftUI
 
 enum TogetherLayout {
-  static let listTop: CGFloat = 172
   static let titleTop: CGFloat = 60
   static let menusGap: CGFloat = 24
   static let rowHeight: CGFloat = 76
@@ -9,6 +8,11 @@ enum TogetherLayout {
   static let startID = "start"
 
   static func columns(for size: DynamicTypeSize) -> Int { size.isAccessibilitySize ? 2 : 3 }
+
+  /// The large live notice reaches lower than the top of the list.
+  static func listTop(for size: DynamicTypeSize, hasNotice: Bool) -> CGFloat {
+    size.isAccessibilitySize && hasNotice ? 248 : 172
+  }
 
   static func listWidth(for size: DynamicTypeSize) -> CGFloat { size.isAccessibilitySize ? 840 : 390 }
 

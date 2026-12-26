@@ -50,6 +50,7 @@ struct TogetherScreen: View {
       pictures(together, page: page, isDimmed: isDimmed, still: still)
       TogetherList(
         plan: plan, removedLine: together.removedLine, apartLine: model.togetherApartLine, focus: $focused, defaultTarget: listTarget,
+        top: TogetherLayout.listTop(for: textSize, hasNotice: !live.isEmpty),
         onRemove: { remove($0, plan: plan, together) }, onStart: { model.startTogether() }
       )
     }
@@ -80,6 +81,9 @@ struct TogetherScreen: View {
       await Task.yield()
       let startsInList = together.hasStarted || (plan.canStart && !plan.chosen.isEmpty)
       focused = startsInList ? listTarget ?? still : still
+      // Focus on a picture scrolls the large header away, once the focus has moved.
+      try? await Task.sleep(for: .milliseconds(100))
+      if !startsInList, lastStill == page.videos.first?.id { showHeader() }
     }
     .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty)
     .movesWithTime(services: services, clock: $clock)

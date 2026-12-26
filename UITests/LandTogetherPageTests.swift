@@ -85,6 +85,10 @@ final class LandTogetherPageTests: LaunchTogetherUITestCase {
       XCTAssertGreaterThanOrEqual(frame.minX, 0, "\(id) runs off the left edge: \(frame)")
       XCTAssertLessThanOrEqual(frame.maxX, 1450, "\(id) reaches the list: \(frame)")
     }
+    for move in [XCUIRemote.Button.down, .up] {
+      XCUIRemote.shared.press(move)
+      app.waitForFocus()
+    }
     let ids = stills.prefix(4).map(\.identifier)
     XCTAssertEqual(ids.count, 4, "the page lists fewer than four launches: \(ids)")
     let second = still(ids[1]), third = still(ids[2]), fourth = still(ids[3])

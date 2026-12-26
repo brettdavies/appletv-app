@@ -7,6 +7,7 @@ struct TogetherList: View {
   let apartLine: String?
   let focus: FocusState<String?>.Binding
   let defaultTarget: String?
+  let top: CGFloat
   let onRemove: (Video) -> Void
   let onStart: () -> Void
 
@@ -20,7 +21,7 @@ struct TogetherList: View {
       panel(scrolls: false)
       panel(scrolls: true)
     }
-    .padding(.top, TogetherLayout.listTop)
+    .padding(.top, top)
     .padding(.bottom, StillRow.margin / 2)
     .frame(maxHeight: .infinity, alignment: .top)
     .focusSection()
