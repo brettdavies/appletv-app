@@ -174,7 +174,7 @@ final class PlaybackStartTests: XCTestCase {
   func testPlayFromStartIsOfferedWithAPlaceAndSeeksToTheStart() async throws {
     let fixture = try started(place: 300)
     await fixture.tick()
-    XCTAssertEqual(fixture.infoTitles, ["Play from Start"])
+    XCTAssertEqual(fixture.infoTitles, ["Watch from Start"])
     try trigger(XCTUnwrap(fixture.surface.infoViewActions.first))
     await settle()
     XCTAssertEqual(fixture.player.seekTargets, [0])

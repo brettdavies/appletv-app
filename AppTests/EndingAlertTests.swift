@@ -29,13 +29,14 @@ final class EndingAlertTests: XCTestCase {
   private func buttons(_ fixture: AppFixture) async throws -> [String] {
     _ = await waitUntil { fixture.model.alert != nil }
     let alert = try XCTUnwrap(fixture.model.alert, "no alert on \(fixture.model.screen.name)")
-    return [alert.title, fixture.model.next(after: alert)?.title, fixture.model.screen.leaveLabel].compactMap(\.self)
+    return [alert.title, fixture.model.next(after: alert)?.title].compactMap(\.self)
   }
 
   func testABroadcastThatEndsInThePlayerIsNamedWithTheMostUsefulWayOnFirst() async throws {
     let cases: [(now: [[String: Any]], first: [String])] = [
       ([Feed.video("v1", stream: false), Feed.live("v2")], ["Watch Live"]),
-      ([Feed.video("v1")], ["Play from Start"]),
+      ([Feed.video("v1")], ["Watch from Start"]),
+      ([Feed.video("v1", stream: false), Feed.video("v0")], ["Watch Next Video"]),
       ([Feed.video("v1", stream: false)], []),
     ]
     for item in cases {
@@ -43,7 +44,7 @@ final class EndingAlertTests: XCTestCase {
       await end(fixture.bin.players, in: fixture, now: item.now)
       XCTAssertEqual(fixture.model.screen.name, "gallery")
       let shown = try await buttons(fixture)
-      XCTAssertEqual(shown, ["Title v1 has ended"] + item.first + ["Go to Gallery"])
+      XCTAssertEqual(shown, ["Title v1 has ended"] + item.first)
       XCTAssertEqual(fixture.openPlayers, 0)
     }
   }
@@ -60,7 +61,7 @@ final class EndingAlertTests: XCTestCase {
       )
       XCTAssertEqual(fixture.model.screen.name, "gallery")
       let shown = try await buttons(fixture)
-      XCTAssertEqual(shown, ["Title v2 has ended", "Watch Live", "Go to Gallery"], "full screen: \(fullScreen)")
+      XCTAssertEqual(shown, ["Title v2 has ended", "Watch Live"], "full screen: \(fullScreen)")
     }
   }
 
@@ -69,7 +70,7 @@ final class EndingAlertTests: XCTestCase {
     fixture.serve(Feed.data([Feed.video("v1")]))
     fixture.bin.players[0].send(.ended)
     let shown = try await buttons(fixture)
-    XCTAssertEqual(shown, ["Title v1 has ended", "Play from Start", "Go to Gallery"])
+    XCTAssertEqual(shown, ["Title v1 has ended", "Watch from Start"])
   }
 
   func testAListThatDoesNotAnswerHoldsTheAlertBackForTwoSecondsAtMost() async throws {
@@ -80,7 +81,7 @@ final class EndingAlertTests: XCTestCase {
     XCTAssertNil(fixture.model.alert)
     await fixture.advance(by: 2)
     let shown = try await buttons(fixture)
-    XCTAssertEqual(shown, ["Title v1 has ended", "Go to Gallery"])
+    XCTAssertEqual(shown, ["Title v1 has ended"])
   }
 
   func testTryingAgainAfterTheBroadcastEndedSaysThatItEnded() async throws {
@@ -96,7 +97,7 @@ final class EndingAlertTests: XCTestCase {
     let left = await waitUntil { fixture.model.screen.name == "gallery" }
     XCTAssertTrue(left, "it stayed on \(fixture.model.screen.name)")
     let shown = try await buttons(fixture)
-    XCTAssertEqual(shown, ["\(Video.live.shortName) has ended", "Go to Gallery"])
+    XCTAssertEqual(shown, ["\(Video.live.shortName) has ended"])
   }
 
   func testAVideoThatCannotPlayOffersToTryAgainFirst() async throws {
@@ -104,10 +105,33 @@ final class EndingAlertTests: XCTestCase {
     fixture.model.handle(.watch(.recorded, WatchOptions()))
     fixture.model.handle(.leavePlayer(alert: .cannotPlay(.recorded)))
     let shown = try await buttons(fixture)
-    XCTAssertEqual(shown, ["This Video Can't Play", "Try Again", "Go to Gallery"])
+    XCTAssertEqual(shown, ["This Video Can't Play", "Try Again"])
     try fixture.model.handle(XCTUnwrap(fixture.model.next(after: XCTUnwrap(fixture.model.alert))).request)
     guard case let .player(model, _) = fixture.model.screen else { return XCTFail("it was not tried again") }
     XCTAssertEqual(model.video.id, Video.recorded.id)
+  }
+
+  func testAVideoThatFailsTwiceSaysItMayBeGoneAndOffersTheNextOne() async throws {
+    let fixture = try AppFixture(featureTypes: [PlaybackFailure.self], test: self)
+    fixture.serve(Feed.data([Feed.video("v1", minutesAgo: 60), Feed.video("v2", minutesAgo: 90)]))
+    fixture.model.start()
+    let ok = await waitUntil { fixture.catalogIsFresh && fixture.model.screen.name == "gallery" }
+    XCTAssertTrue(ok)
+    try fixture.model.handle(.watch(XCTUnwrap(fixture.catalog.state.catalog?.videos.first { $0.id == "v1" }), WatchOptions()))
+    for attempt in 1 ... 2 {
+      guard case let .player(model, _) = fixture.model.screen else { return XCTFail("attempt \(attempt) did not open") }
+      model.start()
+      await settle()
+      fixture.bin.players.last?.fail("gone")
+      _ = await waitUntil { fixture.model.alert != nil }
+      let alert = try XCTUnwrap(fixture.model.alert)
+      let next = try XCTUnwrap(fixture.model.next(after: alert))
+      XCTAssertEqual(next.title, attempt == 1 ? "Try Again" : "Watch Next Video")
+      if attempt == 2 { XCTAssertEqual(fixture.model.message(of: alert), "Title v1 may have been taken down. Next is Title v2.") }
+      fixture.model.handle(next.request)
+    }
+    guard case let .player(model, _) = fixture.model.screen else { return XCTFail("the next video did not open") }
+    XCTAssertEqual(model.video.id, "v2")
   }
 
   func testSomethingLiveDuringAModeCanBeWatchedFromTheControlsAndBackReturnsToThePictures() async throws {

@@ -3,6 +3,7 @@ import SwiftUI
 struct TogetherStartStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     TogetherStartLabel(label: configuration.label)
+      .pressDip(configuration.isPressed)
   }
 }
 

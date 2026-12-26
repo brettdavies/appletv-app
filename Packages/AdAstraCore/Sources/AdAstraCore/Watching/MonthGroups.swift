@@ -35,6 +35,17 @@ public enum MonthGroups {
     return result
   }
 
+  /// The last video of the next row when that row is too short to have one directly below, where focus finds nothing.
+  public static func nearestBelow(_ id: String, in groups: [MonthGroup], columns: Int) -> String? {
+    let rows = groups.flatMap { group in
+      stride(from: 0, to: group.videos.count, by: columns).map { Array(group.videos[$0...].prefix(columns)) }
+    }
+    guard let row = rows.firstIndex(where: { $0.contains { $0.id == id } }), rows.indices.contains(row + 1),
+          let column = rows[row].firstIndex(where: { $0.id == id }), rows[row + 1].count <= column
+    else { return nil }
+    return rows[row + 1].last?.id
+  }
+
   private static func groupID(of date: Date, calendar: Calendar, byYear: Bool) -> String {
     let parts = calendar.dateComponents([.year, .month], from: date)
     if byYear { return String(format: "%04d", parts.year ?? 0) }

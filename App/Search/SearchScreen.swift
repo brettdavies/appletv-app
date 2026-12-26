@@ -82,6 +82,7 @@ struct SearchScreen: View {
     }
     .onChange(of: focused) { _, new in
       if new == pendingFocus { pendingFocus = nil }
+      if let new { model.placeOnPage = .search(focus: new) }
     }
     .task(id: model.searchText) { await announceCount(of: results) }
     .announcesGoingLive(services: services)

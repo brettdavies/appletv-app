@@ -8,8 +8,8 @@ extension AppModel {
     case .launchTogether:
       if together == nil { together = TogetherModel() }
     case .multiview, .player(_, origin: .multiview):
-      if !splitCameFromTogetherPage { releaseTogether() }
-    case .player(_, origin: .launchTogether):
+      if !splitCameFromTogetherPage, multiview?.openedFrom != .leftOpen { releaseTogether() }
+    case .player(_, origin: .launchTogether), .player(_, origin: .leftOpen):
       break
     default:
       releaseTogether()
@@ -83,9 +83,9 @@ extension AppModel {
       if together?.choices.ids.contains(id) == false { together?.press(id) }
       return show(.launchTogether)
     }
-    let position = model.player.position
-    let back = MultiviewModel.PlayerReturn(video: model.video, origin: origin, startAt: position > 0 ? position : nil)
-    together = TogetherModel(mode: mode, choosing: [listedID(of: video)], returningTo: back)
+    together = TogetherModel(
+      mode: mode, choosing: [listedID(of: video)], returningTo: playerReturn(of: model, to: origin)
+    )
     show(.launchTogether)
   }
 

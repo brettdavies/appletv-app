@@ -78,15 +78,15 @@ final class VideoLinkTests: XCTestCase {
     XCTAssertTrue(fixture.bin.players.isEmpty)
   }
 
-  func testAnUnknownRemovedOrUnplayableVideoStillBehavesLikeOpen() async throws {
+  func testAnUnknownRemovedOrUnplayableVideoOpensNothing() async throws {
     for id in ["missing", "gone", "later"] {
       let fixture = try await openApp(
         [Feed.live("now"), Feed.video("gone", stream: false), Feed.video("later", state: "upcoming")]
       )
       let opened = fixture.bin.players.count
       try await follow("adastratv://video/\(id)", in: fixture)
-      XCTAssertEqual(fixture.model.screen.name, "player", id)
-      XCTAssertEqual(fixture.bin.players.count, opened + 1, "\(id) did something other than open")
+      XCTAssertEqual(fixture.model.screen.name, "settings", id)
+      XCTAssertEqual(fixture.bin.players.count, opened, id)
     }
   }
 

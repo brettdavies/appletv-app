@@ -3,6 +3,7 @@ import Foundation
 import Observation
 
 enum TileReport {
+  case shown
   case stalled
   case outcome(TileOutcome)
   case replaced
@@ -52,6 +53,7 @@ final class TileModel: Identifiable {
   @ObservationIgnored private var spinner: Task<Void, Never>?
   @ObservationIgnored private var requestedLaunch: String?
   @ObservationIgnored private var isReady = false
+  @ObservationIgnored private var hasShown = false
 
   init(
     video: Video, player: any PlayerControlling, services: AppServices,
@@ -126,7 +128,11 @@ final class TileModel: Identifiable {
 
   private func showPicture() {
     showsPicture = isReady && isAttached && !isCovered
-    if showsPicture { showsSpinner = false }
+    guard showsPicture else { return }
+    showsSpinner = false
+    guard !hasShown else { return }
+    hasShown = true
+    report(self, .shown)
   }
 
   func setAttached(_ attached: Bool) {

@@ -51,6 +51,7 @@ final class PlaybackFailure: PlayerFeature {
 
   private func leave() {
     isFinished = true
-    context.request(.leavePlayer(alert: .cannotPlay(context.video)))
+    let video = context.video
+    context.request(.leavePlayer(alert: context.options.isRetry ? .mayBeGone(video) : .cannotPlay(video)))
   }
 }

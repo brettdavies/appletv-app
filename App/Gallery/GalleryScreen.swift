@@ -77,6 +77,7 @@ struct GalleryScreen: View {
     .accessibilityIdentifier("gallery")
     .onChange(of: focused) { _, new in
       if let id = Self.videoID(new) { shownID = id }
+      if let new { model.placeOnPage = .gallery(focus: new) }
     }
     .onChange(of: isDimmed) { _, dimmed in
       if !dimmed { focused = Self.refocus(on: shownID, in: row, fallback: start) }

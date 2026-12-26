@@ -5,6 +5,8 @@ extension AppModel {
     returning = nil
     let state = services.catalog.state
     let now = services.time.now
+    let gone = deadLink(in: state)
+    defer { if let gone { report(gone) } }
     if pendingLink != nil {
       finishLink(in: state)
       return
@@ -22,7 +24,7 @@ extension AppModel {
     }
     switch OpeningRules.opening(in: catalog, now: now) {
     case .gallery: leaveForGallery()
-    case let opening: perform(.rules(opening))
+    case let opening: startLive(opening)
     }
   }
 

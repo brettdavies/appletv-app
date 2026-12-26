@@ -20,6 +20,16 @@ final class StartOfferTests: XCTestCase {
     XCTAssertEqual(rig.contextual, [])
   }
 
+  func testAnOfferOnAVeryLongVideoStaysUntilAPress() async throws {
+    let rig = try await StartOfferRig.make(video: .flown(seconds: StartOffer.longVideoSeconds), test: self)
+    await rig.tick(60)
+    XCTAssertEqual(rig.contextual, Self.past)
+    rig.model.transportBar(visible: true)
+    rig.model.transportBar(visible: false)
+    await rig.tick()
+    XCTAssertEqual(rig.contextual, [], "it came back after a press")
+  }
+
   func testVoiceOverIsToldWhenItShowsAndOnlyOnce() async throws {
     let rig = try await StartOfferRig.make(test: self)
     await rig.tick(3)

@@ -12,13 +12,13 @@ enum InfoActions {
     return Array(order(isLive: isLive).filter(offered.contains).prefix(limit))
   }
 
-  static func title(for action: InfoAction, isLive: Bool) -> String {
+  static func title(for action: InfoAction, isLive: Bool = false) -> String {
     switch action {
     case .watchLive: "Watch Live"
     case .catchUp: "Catch Up"
     case .shortVersion: "Short Version"
     case .stopShortVersion: isLive ? "Stop Catch Up" : "Stop Short Version"
-    case .fromStart: isLive ? "Watch from Start" : "Play from Start"
+    case .fromStart: "Watch from Start"
     }
   }
 }

@@ -17,7 +17,7 @@ final class MultiviewModelTests: XCTestCase {
     XCTAssertEqual(rig.made.all.count, 4)
     XCTAssertEqual(rig.unmuted, ["v1"])
     XCTAssertEqual(rig.prioritized, ["v1"])
-    XCTAssertEqual(rig.model.moreLine, TileWords.moreLive(1, presses: 2))
+    XCTAssertEqual(rig.model.moreLine, "1 more broadcast is live. Press Up to see it.")
     for tile in rig.model.tiles {
       XCTAssertEqual(rig.fake(tile.id).maximumHeight, 1080)
       XCTAssertEqual(rig.fake(tile.id).forwardBuffer, 10)

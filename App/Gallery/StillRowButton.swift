@@ -15,7 +15,7 @@ struct StillRowButton: View {
       StillCard(
         title: item.video.title, kind: showsKind ? item.caption : "", pictureURL: item.pictureURL,
         isLive: item.isLive, progress: item.progress, width: width, titleLines: titleLines,
-        isDimmed: isDimmed || looksDimmed, isChosen: item.chosenPosition != nil
+        kindLines: item.captionLines, isDimmed: isDimmed || looksDimmed, isChosen: item.chosenPosition != nil
       )
       .fixedSize(horizontal: false, vertical: fixesHeight)
     }

@@ -54,6 +54,12 @@ final class CountdownModel {
 
   var title: String { entry?.title ?? "" }
 
+  /// What the launch is, in the plain words of its own broadcast.
+  var plainLine: String? {
+    let own = catalog?.videos.filter { $0.launchID == launchID && !$0.description.isEmpty } ?? []
+    return own.max { $0.date < $1.date }?.description
+  }
+
   var state: NextLaunch.State { model.nextLaunch.state(now: now, calendar: calendar) }
 
   var words: CountdownWords {

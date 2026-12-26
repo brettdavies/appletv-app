@@ -35,11 +35,13 @@ extension MultiviewModel {
   func closeControls() {
     guard canCloseControls else { return }
     controls.isOpen = false
+    let wasChoosing = incoming != nil
+    incoming = nil
     backHintTarget = nil
     controlsLead = nil
     refreshControls()
     noteActivity()
-    if focus?.isInControls ?? true { requestFocus(soundID.map(MultiviewFocus.tile)) }
+    if wasChoosing || focus?.isInControls ?? true { requestFocus(soundID.map(MultiviewFocus.tile)) }
   }
 
   func closeControlsByTimer() {
@@ -57,8 +59,14 @@ extension MultiviewModel {
     selectHold.map { (0 ..< $0.seconds).contains(services.time.now.timeIntervalSince($0.since)) } ?? false
   }
 
+  /// Answers a Back meant for the controls: one that arrives just after they closed by themselves does nothing.
   func closeControlsOnBack() -> Bool {
-    guard canCloseControls else { return false }
+    guard canCloseControls else { return tiles.count > 1 && selectIsHeld }
+    if let incoming {
+      stopChoosing()
+      requestFocus(controls.row.contains(incoming) ? .row(incoming.id) : firstControlFocus())
+      return true
+    }
     closeControls()
     selectHold = nil
     return true
@@ -73,6 +81,10 @@ extension MultiviewModel {
   func pressed(_ id: String) -> Bool {
     viewerActed()
     guard let tile = tile(id), !selectIsHeld else { return false }
+    if let incoming {
+      replace(id, with: incoming)
+      return false
+    }
     if session.hear(id) { applyToAll() }
     if selectOpensFullScreen(tile) { return true }
     if controls.isOpen {
@@ -102,72 +114,19 @@ extension MultiviewModel {
     openControls(.first)
   }
 
-  func opensControlsOnDown(_ id: String) -> Bool {
-    guard !controls.isOpen, !isFullScreen, let index = session.index(of: id) else { return false }
-    return TileLayout.isBottom(index, ofPictures: tiles.count)
-  }
-
-  func downPressed(on id: String) {
-    guard opensControlsOnDown(id) else { return }
-    openControls(.first)
-  }
-
-  func moved(to id: String) {
-    guard !isFullScreen else { return }
-    noteActivity()
-    guard session.hear(id) else { return }
-    applyToAll()
-    refreshControls()
-  }
-
-  func focusMoved(to new: MultiviewFocus?) {
-    let old = focus
-    let wasArmed = isArmed
-    focus = new
-    guard let new else { return }
-    if wasArmed { viewerActed() }
-    guard case let .tile(id) = new else {
-      isArmed = true
-      return
-    }
-    if !wasArmed {
-      if id == soundID { isArmed = true } else { requestFocus(initialFocus) }
-    } else if old?.isInControls == true, !stillThere(old), id != soundID {
-      requestFocus(.tile(soundID ?? id))
-    } else {
-      moved(to: id)
-    }
-  }
-
-  private func stillThere(_ focus: MultiviewFocus?) -> Bool {
-    guard controls.isOpen else { return false }
-    switch focus {
-    case let .row(id)?: return controls.row.contains { $0.id == id }
-    case let .button(button)?: return controls.buttons.contains(button)
-    default: return false
-    }
-  }
-
-  func requestFocus(_ target: MultiviewFocus?) {
-    guard let target else { return }
-    if canCloseControls, backHintTarget == nil, target.isInControls { backHintTarget = target }
-    focusSerial += 1
-    focusRequest = FocusRequest(target: target, serial: focusSerial)
-  }
-
   func refreshControls() {
     var next = ControlsState(isOpen: controls.isOpen)
     if let tile = soundID.flatMap(tile), let index = session.index(of: tile.id) {
       let picture = tile.soundPicture(canPlayFromStart: canPlayFromStart(tile))
       let replaces = ControlRules.replaces(picture, ofPictures: tiles.count)
-      next.subjectID = tile.id
-      next.title = tile.video.title
+      next.subjectID = incoming == nil ? tile.id : nil
+      next.title = incoming == nil ? tile.video.title : ControlRules.chooseReplaced
       next.buttons = ControlRules.buttons(
         for: picture, at: index, of: tiles.count, together: together.controls, canLaunch: together.canLaunch,
         canLand: together.canLand, hasBroadcast: broadcast != nil
       )
       next.replaces = replaces
-      next.heading = ControlRules.heading(replacing: replaces ? tile.video.shortName : nil)
+      next.heading = ControlRules.heading(replacing: picture.isOver ? tile.video.shortName : nil, isFull: replaces)
       if controls.isOpen { next.row = rowVideos() }
     }
     if !next.isOpen { together.releaseRowFiles() }

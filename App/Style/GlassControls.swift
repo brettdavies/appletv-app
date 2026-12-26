@@ -47,6 +47,7 @@ extension View {
 struct CapsuleGlassButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     CapsuleGlassBody(label: configuration.label)
+      .pressDip(configuration.isPressed)
   }
 }
 

@@ -57,6 +57,17 @@ final class MultiviewSelectTests: XCTestCase {
     XCTAssertEqual(rig.model.soundID, "v1", "a late Select moved the sound")
   }
 
+  func testABackJustAfterTheControlsClosedByThemselvesStaysInMultiview() async throws {
+    let rig = try await started(2)
+    rig.model.downPressed(on: "v2")
+    await rig.advance(ControlRules.closeSeconds + 0.1)
+    XCTAssertFalse(rig.model.controls.isOpen)
+    await rig.advance(0.8)
+    XCTAssertTrue(rig.model.closeControlsOnBack(), "a Back 0.8 seconds after the close left Multiview")
+    await rig.advance(0.3)
+    XCTAssertFalse(rig.model.closeControlsOnBack(), "a Back 1.1 seconds after the close was dropped")
+  }
+
   func testASelectMoreThanASecondAfterTheControlsClosedByThemselvesGoesFullScreen() async throws {
     let rig = try await started(2)
     rig.model.downPressed(on: "v2")

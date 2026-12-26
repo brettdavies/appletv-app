@@ -47,7 +47,7 @@ struct TogetherScreen: View {
     return HStack(alignment: .top, spacing: 0) {
       pictures(together, page: page, isDimmed: isDimmed, still: still)
       TogetherList(
-        plan: plan, apartLine: model.togetherApartLine, focus: $focused, defaultTarget: listTarget,
+        plan: plan, removedLine: together.removedLine, apartLine: model.togetherApartLine, focus: $focused, defaultTarget: listTarget,
         onRemove: { remove($0, plan: plan, together) }, onStart: { model.startTogether() }
       )
     }
@@ -110,7 +110,7 @@ struct TogetherScreen: View {
       .padding(.leading, StillRow.margin)
       .padding(.bottom, 60)
     }
-    .frame(width: TogetherLayout.listX)
+    .frame(width: TogetherLayout.listX(for: textSize))
     .scrollPosition($position)
     .defaultFocus(
       $focused, LaunchMenus.defaultFocus(lastMenu: lastMenu, shown: menus, still: still), priority: .userInitiated
@@ -142,9 +142,9 @@ struct TogetherScreen: View {
   }
 
   private func choose(kind: LandingKind, _ together: TogetherModel) {
-    let removed = together.change(to: kind, in: services.catalog.state.catalog)
+    _ = together.change(to: kind, in: services.catalog.state.catalog)
     lastStill = nil
-    if let words = TogetherWords.removedAnnouncement(count: removed, kind: kind) { Announcer.post(words) }
+    if let words = together.removedLine { Announcer.post(words) }
   }
 
   private func choose(_ choice: LaunchChoice, _ together: TogetherModel, now: Date, calendar: Calendar) {

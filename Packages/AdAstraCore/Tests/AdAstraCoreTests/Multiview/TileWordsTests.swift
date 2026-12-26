@@ -97,4 +97,8 @@ final class TileWordsTests: XCTestCase {
     XCTAssertEqual(TileWords.progress(position: -3, duration: 60), "0:00 of 1:00")
     XCTAssertEqual(TileWords.progress(position: 90, duration: 60), "1:00 of 1:00")
   }
+
+  func testAHeadsUpIsShortenedWithoutLosingItsTime() {
+    XCTAssertEqual(TileWords.short("Booster Landing in about 2 min"), "Booster Landing in 2 min")
+  }
 }

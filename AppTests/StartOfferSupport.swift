@@ -42,7 +42,7 @@ struct StartOfferRig {
 
   /// `fileArrives: false` leaves the launch file unanswered until `deliverFile()`; `dated: false` gives a live video no date until `player.dateOrigin` is set; `firstFrame: false` leaves the first picture unsent.
   static func make(
-    video: Video = .flown(), options: WatchOptions = WatchOptions(), place: Double? = nil,
+    video: Video = .flown(seconds: 3600), options: WatchOptions = WatchOptions(), place: Double? = nil,
     events: [[String: Any]] = [landing], features: [any PlayerFeature.Type] = defaultFeatures,
     fileArrives: Bool = true, dated: Bool = true, firstFrame: Bool = true, otherIs state: String? = nil, test: XCTestCase
   ) async throws -> StartOfferRig {

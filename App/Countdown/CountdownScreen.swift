@@ -20,6 +20,7 @@ private struct CountdownContent: View {
   @State private var countdown: CountdownModel
   @State private var shownPicture: Video?
   @FocusState private var focus: Field?
+  @Environment(\.dynamicTypeSize) private var textSize
   private let assistive = AssistiveState.shared
 
   init(model: AppModel, launchID: String) {
@@ -43,7 +44,7 @@ private struct CountdownContent: View {
         )
       } else {
         VStack(spacing: 0) {
-          notice
+          if hasNotice || !textSize.isAccessibilitySize { notice }
           awake
         }
       }
@@ -61,12 +62,19 @@ private struct CountdownContent: View {
     countdown.liveElsewhere.first.map { "\($0.shortName) is live." }
   }
 
+  private var hasNotice: Bool { !countdown.liveElsewhere.isEmpty }
+
+  /// The largest text has room for the line or the notice, not both.
+  private var plainLine: String? {
+    hasNotice && textSize.isAccessibilitySize ? nil : countdown.plainLine
+  }
+
   private static let noticeBandHeight: CGFloat = 240
 
   private var notice: some View {
     HStack {
       Spacer(minLength: 0)
-      if !countdown.liveElsewhere.isEmpty {
+      if hasNotice {
         WatchLiveNotice(live: countdown.liveElsewhere, showsWords: countdown.notice.isShowing, model: model)
       }
     }
@@ -85,6 +93,15 @@ private struct CountdownContent: View {
           .foregroundStyle(Palette.coolWhite)
           .accessibilityAddTraits(.isHeader)
           .accessibilityIdentifier("countdownName")
+        if let line = plainLine {
+          Text(line)
+            .typeStyle(.callout)
+            .lineLimit(2)
+            .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+            .accessibilityIdentifier("countdownPlainLine")
+        }
         CountdownClock(words: countdown.words, isResting: false)
         ForEach(countdown.promises, id: \.self) { line in
           Text(line)
