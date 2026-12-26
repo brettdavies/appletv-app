@@ -6,16 +6,17 @@ public enum SessionAddition: Sendable, Equatable {
 
 public extension MultiviewSession {
   @discardableResult
-  mutating func add(_ video: Video) -> SessionAddition {
+  mutating func add(_ video: Video, replacing id: String? = nil) -> SessionAddition {
     guard index(of: video.id) == nil else { return .none }
-    let target = soundID ?? videos.first?.id
-    guard videos.count >= TileLayout.maxPictures || soundIsOver, let target, let at = index(of: target) else {
+    let target = id ?? soundID ?? videos.first?.id
+    guard id != nil || videos.count >= TileLayout.maxPictures || soundIsOver, let target, let at = index(of: target) else {
       videos.append(video)
       return .filled
     }
+    let takesSound = soundID == nil || soundID == target
     forget(target)
     videos[at] = video
-    sound.hear(video.id)
+    if takesSound { sound.hear(video.id) }
     return .replaced(target)
   }
 
@@ -43,6 +44,21 @@ public extension MultiviewSession {
 
   mutating func update(live: [Video]) {
     liveVideos = Self.newestFirst(live)
+  }
+
+  /// The same pictures as `catalog` has them, to be opened again. One that has ended or left the list drops out; with
+  /// fewer than two left there is no arrangement.
+  func restored(live: [Video], in catalog: Catalog) -> MultiviewSession? {
+    var next = MultiviewSession(live: live)
+    next.videos = videos.compactMap { video in
+      guard !finished.contains(video.id) else { return nil }
+      return video.isLive ? live.first { $0.id == video.id } : catalog.videos.first { $0.id == video.id }
+    }
+    guard next.videos.count > 1 else { return nil }
+    next.sound = sound
+    for video in videos where next.index(of: video.id) == nil { next.sound.remove(video.id) }
+    if next.soundID == nil { next.settleSound() }
+    return next
   }
 }
 

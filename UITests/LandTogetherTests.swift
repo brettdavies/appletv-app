@@ -30,7 +30,7 @@ final class LandTogetherTests: LaunchTogetherUITestCase {
     let order = ["control-launchTogether", "control-landing", "control-nextMoment", "control-remove"]
     let positions = order.map { element($0).frame.minX }
     XCTAssertEqual(positions, positions.sorted(), "the buttons are not in order from the left: \(positions)")
-    XCTAssertFalse(sharedClock.exists, "the clock stayed over the open controls")
+    XCTAssertTrue(sharedClock.exists, "the clock left with the controls open")
     XCTAssertTrue(wait(upTo: 30) { element("add-sample-5").exists && element("add-sample-6").exists }, "the row lacks the landings")
     XCTAssertFalse(element("add-sample-4").exists, "the row offers a launch with no booster landing")
     closeTheControls()

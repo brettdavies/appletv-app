@@ -23,7 +23,8 @@ struct TileView: View {
       .accessibilityLabel(multiview.spoken(tile))
       .accessibilityHint(
         ControlRules.tileHint(
-          opensFullScreen: multiview.promisesFullScreen(tile), opensControlsOnDown: multiview.opensControlsOnDown(tile.id)
+          opensFullScreen: multiview.promisesFullScreen(tile), opensControlsOnDown: multiview.opensControlsOnDown(tile.id),
+          isChoosing: multiview.incoming != nil
         )
       )
       .accessibilityIdentifier("tile-\(tile.id)")
@@ -74,7 +75,7 @@ struct TileView: View {
     let thin = multiview.quietsOutline && !assistive.increaseContrast
     return RoundedRectangle(cornerRadius: 6)
       .strokeBorder(Palette.focusWhite, lineWidth: thin ? 2 : TileLayout.outlineWidth)
-      .opacity(hasSound ? (thin ? 0.5 : 1) : 0)
+      .opacity(multiview.outlinedID == tile.id ? (thin ? 0.5 : 1) : 0)
       .padding(-(TileLayout.outlineGap + TileLayout.outlineWidth))
       .animation(fade, value: thin)
   }

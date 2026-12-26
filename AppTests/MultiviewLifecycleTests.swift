@@ -120,6 +120,18 @@ final class MultiviewLifecycleTests: XCTestCase {
     XCTAssertTrue(rig.model.holdsTitles)
   }
 
+  func testTheEightSecondsStartWithTheFirstPictureNotWithTheScreen() async throws {
+    let rig = try MultiviewRig(live: MultiviewVideos.live(2), test: self)
+    rig.start()
+    await rig.advance(20)
+    XCTAssertTrue(rig.model.holdsTitles, "the titles left before a picture showed")
+    rig.show(["v2"])
+    await rig.advance(7.9)
+    XCTAssertTrue(rig.model.holdsTitles)
+    await rig.advance(0.2)
+    XCTAssertFalse(rig.model.holdsTitles)
+  }
+
   func testWhileTimersAreHeldTheTitlesNeverLeave() async throws {
     let rig = try MultiviewRig(live: MultiviewVideos.live(2), test: self)
     rig.holdsTimers = true

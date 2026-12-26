@@ -7,7 +7,7 @@ extension AppModel {
     let session =
       switch start {
       case let .live(id): MultiviewSession(live: live, soundOn: id)
-      case let .with(video): MultiviewSession(live: live, first: video)
+      case let .with(video): keptSession(for: video, live: live) ?? MultiviewSession(live: live, first: video)
       case let .together(videos, _): chosenSession(videos)
       }
     present(session, as: start, from: origin)
@@ -99,7 +99,24 @@ extension AppModel {
     setScreen(.multiview(.live(soundOn: multiview.soundID)))
   }
 
+  /// From the player, only an arrangement that holds its video.
+  private func keptSession(for video: Video, live: [Video]) -> MultiviewSession? {
+    guard let catalog = services.catalog.state.catalog, var kept = keptSplit?.restored(live: live, in: catalog)
+    else { return nil }
+    guard case .player = screen else { return kept }
+    guard kept.index(of: video.id) != nil else { return nil }
+    kept.hear(video.id)
+    return kept
+  }
+
+  /// Pictures nobody added, removed, or moved are not an arrangement. Launch Together's page keeps its own choices.
+  private func keepArrangement(of split: MultiviewModel) {
+    guard split.openedFrom != .launchTogether, split.session.videos.map(\.id) != split.openedIDs else { return }
+    keptSplit = split.session
+  }
+
   func closeMultiview() {
+    if let multiview { keepArrangement(of: multiview) }
     multiview?.close()
     multiview = nil
   }

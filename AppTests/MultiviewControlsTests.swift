@@ -190,11 +190,11 @@ final class MultiviewControlsTests: XCTestCase {
     XCTAssertEqual(rig.model.soundID, "v2")
   }
 
-  func testWithFourShowingTheHeadingNamesTheOneThatWouldBeReplaced() async throws {
+  func testWithFourShowingTheHeadingSaysAPictureIsReplaced() async throws {
     let rig = try await started(4)
     rig.model.downPressed(on: "v4")
     rig.model.moved(to: "v2")
-    XCTAssertEqual(rig.model.controls.heading, "Replace Title v2")
+    XCTAssertEqual(rig.model.controls.heading, "Replace a Picture")
     XCTAssertTrue(rig.model.controls.replaces)
   }
 

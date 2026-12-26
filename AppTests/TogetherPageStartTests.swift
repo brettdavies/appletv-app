@@ -103,6 +103,22 @@ final class TogetherPageStartTests: XCTestCase {
     for id in ["a", "b"] { XCTAssertFalse(rig.fake(id).wantsToPlay, "\(id) played") }
   }
 
+  func testAPauseWhileThePicturesLineUpIsKeptUntilTheyAreReady() async throws {
+    let rig = try makeRig()
+    let multiview = try await rig.opened(choosing: [])
+    multiview.togglePlayPause()
+    rig.giveDates(to: ["a", "b"])
+    await rig.walk(1)
+    XCTAssertTrue(multiview.together.isOn)
+    for id in ["a", "b"] {
+      XCTAssertFalse(rig.fake(id).wantsToPlay, "\(id) played after the pause")
+      XCTAssertEqual(multiview.tile(id)?.isCovered, false, "\(id) still hides its picture")
+    }
+    multiview.togglePlayPause()
+    await rig.walk(1)
+    for id in ["a", "b"] { XCTAssertTrue(rig.fake(id).wantsToPlay, "\(id) stayed paused") }
+  }
+
   func testOneFileMissingOfThreeStartsTheOthersAfterTenSecondsAndTheMissingOneCannotPlay() async throws {
     let rig = try makeRig(missing: ["c"])
     let multiview = try await rig.opened(choosing: ["a", "b", "c"])

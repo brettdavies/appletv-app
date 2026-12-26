@@ -34,6 +34,8 @@ final class AppModel {
   @ObservationIgnored var placeOnPage: Screen?
   @ObservationIgnored var leftOpen: LeftOpen?
   var multiview: MultiviewModel?
+  /// The pictures as the viewer last arranged them.
+  var keptSplit: MultiviewSession?
   @ObservationIgnored var together: TogetherModel?
   /// What was last chosen on each mode page, by whether the page lines up landings.
   @ObservationIgnored var keptChoices: [Bool: (mode: TogetherMode, ids: [String])] = [:]
