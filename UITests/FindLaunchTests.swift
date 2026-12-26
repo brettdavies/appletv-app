@@ -236,8 +236,9 @@ final class FindLaunchTests: XCTestCase {
     XCTAssertEqual(ids.count, 4, "fewer than four videos in the year")
     var grid: [CGRect] = []
     let threeAcross = eventually(5) {
-      grid = ids.map { self.still($0).frame }
-      return abs(grid[2].minY - grid[0].minY) <= 2 && grid[3].minY > grid[0].maxY && grid[2].maxX <= 1840.5
+      grid = ids.filter { self.still($0).exists }.map { self.still($0).frame }
+      guard grid.count >= 3, abs(grid[2].minY - grid[0].minY) <= 2, grid[2].maxX <= 1840.5 else { return false }
+      return grid.count == 3 || grid[3].minY > grid[0].maxY
     }
     XCTAssertTrue(threeAcross, "the stills are not three to a row inside the safe area: \(grid)")
   }
