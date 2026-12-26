@@ -1,18 +1,18 @@
-PRIVACY POLICY
+# Privacy Policy
 
-Effective December 23, 2026. This policy covers Ad Astra TV, an Apple TV app made by Brett Davies, and this website.
+Effective December 23, 2026. This policy covers Ad Astra TV, an Apple TV app made by Brett Davies, and its website, adastratv.davies.fyi.
 
 The app does not ask who you are. It has no account, sign-in, analytics, crash reporting, ads, purchases, or tracking.
 
-WHAT THE APP SAVES ON YOUR APPLE TV
+## What the app saves on your Apple TV
 
 - Your place in a video, so you can carry on where you stopped. It is kept on that Apple TV only.
-- Your settings, filters, and choice of layout for watching several videos, so they are the same next time.
+- Your settings and the kinds of video you choose to see, so they are the same next time.
 - A copy of the video list and its pictures, so they can show when there is no connection.
 
 The app does not send these to Brett Davies or anyone else.
 
-WHAT THE APP CONNECTS TO
+## What the app connects to
 
 The app uses the internet to get video and information about it. It can also do this for the top row of the Home Screen, when the app is not open.
 
@@ -23,33 +23,33 @@ As with any internet connection, the companies that answer can see your IP addre
 
 X and Cloudflare handle what they receive under their own policies: X’s privacy policy (https://x.com/en/privacy) and Cloudflare’s privacy policy (https://www.cloudflare.com/privacypolicy/).
 
-THIS WEBSITE
+## The website
 
-These pages have no analytics or ads. Cloudflare hosts them, so it can see your IP address and which page you asked for. Brett Davies can also see your IP address and which page you asked for, in Cloudflare’s records. It is not used to identify or track anyone.
+The website’s pages have no analytics or ads. Cloudflare hosts them, so it can see your IP address and which page you asked for. Brett Davies can also see your IP address and which page you asked for, in Cloudflare’s records. It is not used to identify or track anyone.
 
-IF YOU SEND AN EMAIL
+## If you send an email
 
 Your email address and your message are received, along with anything you put in it. They are used to answer you and to look into what you wrote about. Mail to these addresses is forwarded through Cloudflare to Brett Davies’s mailbox.
 
-HOW LONG IT IS KEPT, AND HOW TO REMOVE IT
+## How long it is kept, and how to remove it
 
 - On your Apple TV: the app clears your place in a video when you reach the end. Deleting the app removes everything it saved.
 - At X and Cloudflare: their own policies say how long they keep what they receive. Cloudflare deletes the records Brett Davies can see on its own schedule.
 - Email: messages about Ad Astra TV are business records. They are kept for 3 years after the last message in the conversation, then deleted, unless the law or a dispute requires keeping them longer.
 - Asking for earlier deletion: you can ask for your message to be deleted sooner by writing to support@davies.fyi. The request will be answered, but your message may still be kept for that time where the law allows it.
 
-STOPPING
+## Stopping
 
 To stop the app from connecting to X and Cloudflare, delete it from your Apple TV. There is no account to close.
 
-CHILDREN
+## Children
 
 The app does not ask anyone, of any age, for personal information.
 
-CHANGES
+## Changes
 
 If this policy changes, the new version will be on this page with a new effective date.
 
-QUESTIONS
+## Questions
 
 Write to support@davies.fyi.

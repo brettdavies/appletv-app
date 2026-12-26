@@ -83,9 +83,10 @@ public enum LaunchNarrowing {
     let count = countsLaunches ? launches.count : videos.count
     let catalogYears = Set(plain.filter { !$0.isLive }.map(year))
     let showsYearMenu = catalogYears.count > 1
+    let hasPostedVideos = plain.contains { $0.kind == .postedVideo }
     let videoLine = countsLaunches ? nil : source.filters.map {
       VideoCountLine.make(
-        videos: videos, filters: $0, hasPostedVideos: plain.contains { $0.kind == .postedVideo },
+        videos: videos, filters: $0, hasPostedVideos: hasPostedVideos,
         isRecent: showsYearMenu && window == .recent
       )
     }
@@ -95,7 +96,8 @@ public enum LaunchNarrowing {
       years: years, offersRecent: offersRecent, showsYearMenu: showsYearMenu,
       choice: LaunchChoice(rocket: rocket, site: site, year: chosen), window: window,
       groupsByYear: narrows && window == .allYears && launches.count <= groupByYearLimit, kinds: source.kinds,
-      kind: source.kind, videoLine: videoLine
+      kind: source.kind, videoKinds: source.filters.map { narrows ? .firstChoice : $0.normalized },
+      showsVideoKindsMenu: hasPostedVideos && plain.contains { $0.kind == .broadcast }, videoLine: videoLine
     )
   }
 

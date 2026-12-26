@@ -2,7 +2,7 @@ import XCTest
 
 @MainActor
 final class AddVideoEmptyTests: MultiviewUITestCase {
-  func testWithOnlyPostedVideosLeftToAddTheAddVideoRowSaysTheyAreOffInSettings() async throws {
+  func testWithOnlyPostedVideosLeftToAddTheAddVideoRowSaysTheyAreOff() async throws {
     try await DevServer.control(["scenario": "extras"])
     app.launch()
     XCTAssertTrue(gallery.waitForExistence(timeout: 15), "no list")
@@ -16,7 +16,7 @@ final class AddVideoEmptyTests: MultiviewUITestCase {
     let empty = element("addVideoEmpty")
     XCTAssertTrue(wait { controlsAreOpen }, "the controls did not open")
     XCTAssertTrue(empty.waitForExistence(timeout: 5), "the row has no words")
-    XCTAssertEqual(empty.label, "Posted videos are off in Settings.", "the row says something else")
+    XCTAssertEqual(empty.label, "Posted videos are off in All Videos.", "the row says something else")
     XCTAssertFalse(empty.hasFocus, "the words took focus")
     XCTAssertTrue(wait { focusIsInTheControls }, "focus did not go to the buttons")
   }

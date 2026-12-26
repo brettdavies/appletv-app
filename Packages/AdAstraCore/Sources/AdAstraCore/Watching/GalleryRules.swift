@@ -7,16 +7,19 @@ public enum GalleryRules {
     Array(VideoList.videos(in: catalog, filters: filters, now: now).prefix(rowLimit))
   }
 
+  /// With exactly two live, Watch Live already opens both side by side, so Multiview is there only when `hasArrangement`
+  /// says that it would open other pictures.
   public static func topLine(
-    live: [Video], nextLaunch: (launchID: String, text: String)?, hasMultiview: Bool
+    live: [Video], nextLaunch: TopLineContent.First?, hasVideos: Bool,
+    hasArrangement: Bool = false
   ) -> TopLineContent {
     let first: TopLineContent.First? =
       if let newest = live.first {
         .watchLive(name: live.count == 1 ? newest.shortName : "\(live.count) broadcasts")
       } else {
-        nextLaunch.map { .nextLaunch(launchID: $0.launchID, text: $0.text) }
+        nextLaunch
       }
-    return TopLineContent(first: first, hasMultiview: hasMultiview, live: live)
+    return TopLineContent(first: first, hasMultiview: hasVideos && (live.count != 2 || hasArrangement), hasSearch: hasVideos)
   }
 
   public static func progress(of video: Video, placeSeconds: Double?) -> Double? {
@@ -90,48 +93,6 @@ public enum GalleryRules {
         )
       )
     )
-  }
-}
-
-/// What the Gallery's top line shows: the first button, if any, and whether Multiview sits beside it. The gear is always
-/// there.
-public struct TopLineContent: Sendable, Equatable {
-  public enum First: Sendable, Equatable {
-    case nextLaunch(launchID: String, text: String)
-    /// `name` is the broadcast's name, or "2 broadcasts" for two or more.
-    case watchLive(name: String)
-
-    public var label: String {
-      switch self {
-      case let .nextLaunch(_, text): text
-      case let .watchLive(name): "Watch Live, \(name)"
-      }
-    }
-  }
-
-  public var first: First?
-  public var hasMultiview: Bool
-  /// What was live when the line took this form, newest first.
-  public var live: [Video]
-  /// A broadcast that went live while the line had focus. Its button comes after the others.
-  public var added: Video?
-
-  public init(first: First?, hasMultiview: Bool, live: [Video] = []) {
-    self.first = first
-    self.hasMultiview = hasMultiview
-    self.live = live
-  }
-
-  /// While any button of the line has focus the line stays as it is, the countdown's text included. Only a button for a
-  /// broadcast that goes live meanwhile may join it, and it leaves only when that ends and it doesn't have focus.
-  public static func next(
-    current: TopLineContent, wanted: TopLineContent, hasFocus: Bool, addedHasFocus: Bool = false
-  ) -> TopLineContent {
-    guard hasFocus else { return wanted }
-    if let added = current.added, addedHasFocus || wanted.live.contains(where: { $0.id == added.id }) { return current }
-    var line = current
-    line.added = wanted.live.first { video in !current.live.contains { $0.id == video.id } }
-    return line
   }
 }
 

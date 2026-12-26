@@ -7,6 +7,7 @@ struct AllVideosHeader: View {
   let notice: TroubleNotice?
   let focus: FocusState<String?>.Binding
   let choose: (LaunchChoice) -> Void
+  let chooseVideos: (VideoFilters) -> Void
   let onNoticeButton: (TroubleButton) async -> Void
   let onSearch: () -> Void
 
@@ -17,7 +18,7 @@ struct AllVideosHeader: View {
     VStack(alignment: .leading, spacing: TogetherLayout.menusGap) {
       titleLine
       if !isDimmed {
-        LaunchMenus(page: page, focus: focus, choose: choose, onSearch: onSearch)
+        LaunchMenus(page: page, focus: focus, choose: choose, chooseVideos: chooseVideos, onSearch: onSearch)
           .frame(maxWidth: .infinity, alignment: .leading)
           .focusSection()
       }

@@ -5,7 +5,7 @@ final class PrivacyPolicyTests: XCTestCase {
   private let app = XCUIApplication()
   private var screens: LaunchScreens { LaunchScreens(app: app) }
   private var row: XCUIElement { app.buttons["privacyPolicyRow"] }
-  private var terms: XCUIElement { screens.any("spaceflightTerms") }
+  private var help: XCUIElement { app.buttons["helpRow"] }
   private var shelf: XCUIElement { screens.any("topShelfStyle") }
   private var text: XCUIElement { screens.any("privacyPolicyText") }
 
@@ -33,12 +33,10 @@ final class PrivacyPolicyTests: XCTestCase {
   private func openThePolicy() async throws {
     try await screens.openSettings()
     _ = screens.eventually(upTo: 1) { false }
-    XCUIRemote.shared.press(.down)
-    XCTAssertTrue(screens.eventually(upTo: 5) { terms.hasFocus }, "Down did not reach Spaceflight Terms")
-    XCUIRemote.shared.press(.down)
-    XCTAssertTrue(screens.eventually(upTo: 5) { shelf.hasFocus }, "Down did not reach the Top Shelf row")
-    XCUIRemote.shared.press(.down)
-    XCTAssertTrue(screens.eventually(upTo: 5) { row.hasFocus }, "Down did not reach the row")
+    for (name, element) in [("Top Shelf", shelf), ("Help", help), ("Privacy Policy", row)] {
+      XCUIRemote.shared.press(.down)
+      XCTAssertTrue(screens.eventually(upTo: 5) { element.hasFocus }, "Down did not reach \(name)")
+    }
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(text.appears(within: 10), "the policy did not open")
     XCTAssertTrue(screens.eventually(upTo: 5) { scroll() != nil }, "the scroll probe has no reading")

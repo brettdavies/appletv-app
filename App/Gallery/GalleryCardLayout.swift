@@ -7,6 +7,9 @@ enum GalleryCardLayout {
   static let gapAboveCards: CGFloat = 24
   static let screenInset: CGFloat = 60
 
+  /// How much of the cards shows under the row at the largest text, so that they are not missed.
+  static let cardsPeek: CGFloat = 38
+
   /// A still, 14 under it, two title lines of 32 and a kind line of 34: the row's height with the longest titles.
   static let rowHeight: CGFloat = 292
 

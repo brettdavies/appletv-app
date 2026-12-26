@@ -3,12 +3,16 @@ import SwiftUI
 
 struct SettingsScreen: View {
   private enum Field {
-    case videos, terms, shelf, policy
+    case terms, shelf, help, policy
+  }
+
+  private enum Page {
+    case help, policy
   }
 
   let model: AppModel
   @FocusState private var focus: Field?
-  @State private var showsPolicy = false
+  @State private var page: Page?
   private let assistive = AssistiveState.shared
 
   private static let rowGap: CGFloat = 32
@@ -18,15 +22,16 @@ struct SettingsScreen: View {
   var body: some View {
     ZStack(alignment: .topLeading) {
       Palette.nearBlack.ignoresSafeArea()
-      if showsPolicy {
-        PrivacyPolicyView()
-      } else {
+      switch page {
+      case .help: HelpPage()
+      case .policy: PrivacyPolicyView()
+      case nil:
         CountdownPicture(video: backdrop, look: .settings)
         column
       }
       SettingsNotice(model: model)
     }
-    .defaultFocus($focus, .videos)
+    .defaultFocus($focus, .terms)
     .onExitCommand(perform: back)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("settings")
@@ -45,12 +50,13 @@ struct SettingsScreen: View {
           .typeStyle(.display)
           .foregroundStyle(Palette.coolWhite)
           .accessibilityAddTraits(.isHeader)
-        videosRow
         switchRow(
           SettingsText.spaceflightTerms, help: SettingsText.spaceflightTermsHelp, setting: \.spaceflightTerms,
           field: .terms, identifier: "spaceflightTerms"
         )
         shelfRow
+        pageRow(SettingsText.help, page: .help, field: .help, identifier: "helpRow")
+          .padding(.top, Self.rowGap)
         Text(SettingsText.statement)
           .typeStyle(.body)
           .foregroundStyle(supporting)
@@ -61,18 +67,22 @@ struct SettingsScreen: View {
           .foregroundStyle(supporting)
           .padding(.top, 28)
           .accessibilityIdentifier("settingsMaker")
-        Button { show(policy: true) } label: { SettingsRowLabel(title: SettingsText.policy) }
-          .buttonStyle(SettingsRowStyle())
-          .focused($focus, equals: .policy)
+        pageRow(SettingsText.policy, page: .policy, field: .policy, identifier: "privacyPolicyRow")
           .padding(.top, 56)
-          .accessibilityLabel(SettingsText.policy)
-          .accessibilityIdentifier("privacyPolicyRow")
       }
       .frame(maxWidth: SettingsRowStyle.width, alignment: .leading)
       .padding(.bottom, 60)
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .scrollBounceBehavior(.basedOnSize)
+  }
+
+  private func pageRow(_ title: String, page: Page, field: Field, identifier: String) -> some View {
+    Button { self.page = page } label: { SettingsRowLabel(title: title) }
+      .buttonStyle(SettingsRowStyle())
+      .focused($focus, equals: field)
+      .accessibilityLabel(title)
+      .accessibilityIdentifier(identifier)
   }
 
   private func switchRow(
@@ -88,19 +98,6 @@ struct SettingsScreen: View {
       .accessibilityValue(isOn ? "on" : "off")
       .accessibilityAddTraits(.isToggle)
       helpLine(help)
-    }
-    .padding(.top, Self.rowGap)
-  }
-
-  private var videosRow: some View {
-    let choice = preferences.filters.title
-    return VStack(alignment: .leading, spacing: 0) {
-      valueRow(
-        SettingsText.videosToShow, value: choice, field: .videos, identifier: "videosToShow",
-        action: { preferences.filters = preferences.filters.next }
-      )
-      .accessibilityValue(choice)
-      helpLine(SettingsText.videosToShowHelp)
     }
     .padding(.top, Self.rowGap)
   }
@@ -141,12 +138,9 @@ struct SettingsScreen: View {
     Palette.text(.supporting, increaseContrast: assistive.increaseContrast)
   }
 
-  private func show(policy: Bool) {
-    showsPolicy = policy
-    if !policy { focus = .policy }
-  }
-
   private func back() {
-    if showsPolicy { show(policy: false) } else { model.handle(.gallery(focus: .settings)) }
+    guard let page else { return model.handle(.gallery(focus: .settings)) }
+    self.page = nil
+    focus = page == .help ? .help : .policy
   }
 }

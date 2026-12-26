@@ -2,6 +2,9 @@ import AdAstraCore
 import SwiftUI
 
 struct AllVideosScreen: View {
+  /// The notice's focus area spans the page and overlaps the menus, so that Up and Right from any of them reach it.
+  private static let noticeReach: CGFloat = 205
+
   let model: AppModel
 
   @FocusState private var focused: String?
@@ -53,6 +56,7 @@ struct AllVideosScreen: View {
         AllVideosHeader(
           page: page, isDimmed: isDimmed, notice: TroubleRules.notice(for: state, filters: filters, now: now),
           focus: $focused, choose: { choose($0, now: now, calendar: calendar) },
+          chooseVideos: { choose(videos: $0, from: page.choice, now: now, calendar: calendar) },
           onNoticeButton: { await services.perform($0) }, onSearch: { model.handle(.search) }
         )
         AllVideosGrid(
@@ -70,6 +74,10 @@ struct AllVideosScreen: View {
     )
     .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < 1 } action: { _, new in
       atTop = new
+    }
+    // The lazy grid only estimates the height of what it has not drawn, so a jump to the top can stop above it.
+    .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < -1 } action: { _, isPastTop in
+      if isPastTop { position.scrollTo(y: 0) }
     }
     .overlay(alignment: .topTrailing) { liveNotice(live) }
     .background(Palette.nearBlack.ignoresSafeArea())
@@ -130,6 +138,11 @@ struct AllVideosScreen: View {
     Announcer.post(next.countLine)
   }
 
+  private func choose(videos kinds: VideoFilters, from choice: LaunchChoice, now: Date, calendar: Calendar) {
+    services.preferences.filters = kinds
+    choose(choice.showing(kinds), now: now, calendar: calendar)
+  }
+
   private func back(groups: [MonthGroup], hasYearMenu: Bool) {
     let destination = AllVideosBack.destination(
       focused: focused, groups: groups, columns: AllVideosGrid.columnCount(for: textSize), hasYearMenu: hasYearMenu
@@ -145,6 +158,7 @@ struct AllVideosScreen: View {
       WatchLiveNotice(live: live, showsWords: words.isShowing, model: model)
         .padding(.top, 60)
         .padding(.trailing, StillRow.margin)
+        .frame(maxWidth: .infinity, minHeight: Self.noticeReach, alignment: .topTrailing)
         .focusSection()
     }
   }

@@ -33,6 +33,7 @@ struct GalleryScreen: View {
     let startID = start.flatMap(Self.videoID)
     let hero = row.first { $0.id == (shownID ?? startID) } ?? row.first
     let notice = TroubleRules.notice(for: state, filters: services.preferences.filters, now: now)
+    let isEmptyLibrary = notice?.button == .tryAgain && !isDimmed
     let onCard = textSize.isAccessibilitySize && cards.contains { $0.focus == focused }
     ZStack(alignment: .topLeading) {
       GalleryBackdrop(video: hero)
@@ -43,15 +44,10 @@ struct GalleryScreen: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-      if let notice, notice.button == nil {
-        TroubleNoticeView(notice: notice, isCentered: true)
-          .padding(.horizontal, StillRow.margin)
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
-      }
       GalleryCardPage(cards: cards, focus: $focused, start: start, onOpen: { model.handle($0.action) }, upper: {
         VStack(alignment: .leading, spacing: 0) {
           topLine(live: live, hero: hero, isDimmed: isDimmed)
-          heroSlot(hero, notice: notice, isDimmed: isDimmed, now: now, calendar: calendar)
+          heroSlot(hero, notice: isEmptyLibrary ? nil : notice, isDimmed: isDimmed, now: now, calendar: calendar)
             .opacity(onCard ? 0 : 1)
             .padding(.top, GalleryCardLayout.gapBelowBand(textSize))
             .padding(.bottom, GalleryCardLayout.gapAboveRow(textSize))
@@ -69,6 +65,11 @@ struct GalleryScreen: View {
           .frame(minHeight: textSize.isAccessibilitySize ? nil : GalleryCardLayout.rowHeight, alignment: .top)
         }
       })
+      if let notice, isEmptyLibrary {
+        TroubleNoticeView(notice: notice, wantsFocus: true, isCentered: true, onButton: { await services.perform($0) })
+          .padding(.horizontal, StillRow.margin)
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+      }
     }
     .ignoresSafeArea()
     .animation(assistive.reduceMotion ? nil : .easeInOut(duration: 0.3), value: onCard)
@@ -89,10 +90,10 @@ struct GalleryScreen: View {
     Group {
       if !isDimmed {
         GalleryTopLine(
-          wanted: GalleryRules.topLine(live: live, nextLaunch: nextLaunch, hasMultiview: hero != nil),
+          wanted: GalleryRules.topLine(live: live, nextLaunch: nextLaunch, hasVideos: hero != nil),
           focus: $focused,
           onNextLaunch: { model.handle(.countdown(launchID: $0)) },
-          onWatchLive: { if let request = AppRequest.watchLive($0) { model.handle(request) } },
+          onWatchLive: { if let request = AppRequest.watchLive(live) { model.handle(request) } },
           onMultiview: { if let hero { model.handle(.multiview(.with(hero))) } },
           onSearch: { model.handle(.search) },
           onSettings: { model.handle(.settings) }
@@ -103,9 +104,12 @@ struct GalleryScreen: View {
     .padding(.horizontal, StillRow.margin)
   }
 
-  private var nextLaunch: (launchID: String, text: String)? {
+  private var nextLaunch: TopLineContent.First? {
     guard let text = model.nextLaunchText, let id = model.nextLaunch.launchID else { return nil }
-    return (id, text)
+    let short = model.nextLaunch.buttonText(
+      now: now, calendar: .autoupdatingCurrent, words: services.launchWords(for: id), isShort: true
+    )
+    return .nextLaunch(launchID: id, text: text, short: short ?? text)
   }
 
   private func heroSlot(
@@ -113,14 +117,10 @@ struct GalleryScreen: View {
   ) -> some View {
     Group {
       if let notice {
-        if notice.button == nil {
-          Color.clear
-        } else {
-          TroubleNoticeView(
-            notice: notice, size: isDimmed ? .hero : .message, wantsFocus: notice.button == .tryAgain,
-            onButton: { await services.perform($0) }
-          )
-        }
+        TroubleNoticeView(
+          notice: notice, size: isDimmed ? .hero : .message, wantsFocus: notice.button == .tryAgain,
+          onButton: { await services.perform($0) }
+        )
       } else if let hero {
         GalleryHero(
           title: hero.title,

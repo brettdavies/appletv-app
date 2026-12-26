@@ -10,7 +10,7 @@ struct WatchOptions: Sendable {
 }
 
 enum GalleryFocus: Sendable, Equatable {
-  case video(String), nextLaunch, multiview, addedLive, settings, search, allVideos, launchTogether, landTogether
+  case video(String), nextLaunch, multiview, settings, search, allVideos, launchTogether, landTogether
 }
 
 enum AppAlert: Sendable {

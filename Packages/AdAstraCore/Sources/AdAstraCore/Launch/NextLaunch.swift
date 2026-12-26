@@ -92,9 +92,13 @@ public struct NextLaunch: Sendable, Equatable {
     return now.timeIntervalSince(planned) <= Self.startsUntilAfter
   }
 
-  public func buttonText(now: Date, calendar: Calendar, words: LaunchWords = LaunchWords()) -> String? {
+  /// `isShort` leaves out "Next Launch", for a button without the room, so that the time itself is never cut.
+  public func buttonText(
+    now: Date, calendar: Calendar, words: LaunchWords = LaunchWords(), isShort: Bool = false
+  ) -> String? {
     switch state(now: now, calendar: calendar) {
-    case .hold: return "Next Launch, on hold"
+    case .hold: return isShort ? "Launch on hold" : "Next Launch, on hold"
+    case .calledOff where isShort: return words.scrubbed
     case .calledOff: return words.usesTerms ? "Next Launch, scrubbed" : "Next Launch, called off"
     default: break
     }
@@ -102,7 +106,7 @@ public struct NextLaunch: Sendable, Equatable {
     let when =
       plan?.precision == .day
         ? LaunchDateText.day(planned, calendar: calendar) : LaunchDateText.button(planned, now: now, calendar: calendar)
-    return "Next Launch, \(when)"
+    return isShort ? when.prefix(1).uppercased() + when.dropFirst() : "Next Launch, \(when)"
   }
 
   public func plannedLine(now: Date, calendar: Calendar) -> String? {

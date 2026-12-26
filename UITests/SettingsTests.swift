@@ -4,9 +4,9 @@ import XCTest
 final class SettingsTests: XCTestCase {
   private let app = XCUIApplication()
   private var screens: LaunchScreens { LaunchScreens(app: app) }
-  private var videos: XCUIElement { screens.any("videosToShow") }
   private var terms: XCUIElement { screens.any("spaceflightTerms") }
   private var shelf: XCUIElement { screens.any("topShelfStyle") }
+  private var helpRow: XCUIElement { app.buttons["helpRow"] }
   private var policyRow: XCUIElement { app.buttons["privacyPolicyRow"] }
 
   override func setUp() async throws {
@@ -19,36 +19,23 @@ final class SettingsTests: XCTestCase {
     XCTAssertTrue(screens.eventually(upTo: 5) { element.hasFocus }, message)
   }
 
-  private func row() -> (broadcast: Bool, posted: Bool) {
-    (app.buttons["sample-1"].exists, app.buttons["sample-6"].exists)
-  }
-
   private func backToTheGallery() {
     press(.menu)
     XCTAssertTrue(screens.gallery.appears(within: 10), "Back did not return to the Gallery")
     XCTAssertTrue(screens.eventually(upTo: 5) { screens.settingsButton.hasFocus }, "focus is not on the Settings button")
   }
 
-  private func openSettingsAgain() {
-    _ = screens.eventually(upTo: 1) { false }
-    press(.select)
-    XCTAssertTrue(screens.settings.appears(within: 10), "Settings did not open again")
-    assertFocus(videos, "Settings did not start on Videos to Show")
-    _ = screens.eventually(upTo: 1) { false }
-  }
-
   func testEveryRowTakesFocusChangesWhatItNamesAndIsKeptAfterARelaunch() async throws {
     try await screens.openSettings()
     assertTheRowsStartAsTheyShould()
     walkTheRowsAndSwitchTwo()
-    stepTheChoicesAndSeeTheGalleryFollow()
+    openHelpAndComeBack()
     assertTheChoicesAreKeptAfterARelaunch()
   }
 
   private func assertTheRowsStartAsTheyShould() {
     XCTAssertEqual(app.staticTexts["Settings"].frame.minX, 80, accuracy: 1, "the title is not at the left margin")
     XCTAssertTrue(app.staticTexts["How the app looks at the top of the Home Screen."].exists, "Top Shelf has no help line")
-    XCTAssertEqual(videos.value as? String, "Broadcasts", "Videos to Show does not start on Broadcasts")
     XCTAssertEqual(terms.value as? String, "off", "Spaceflight Terms does not start off")
     XCTAssertEqual(shelf.value as? String, "Cards", "the Top Shelf row does not start on Cards")
     for name in ["settingsStatement", "settingsMaker"] {
@@ -61,9 +48,7 @@ final class SettingsTests: XCTestCase {
 
   private func walkTheRowsAndSwitchTwo() {
     press(.up)
-    XCTAssertTrue(videos.hasFocus, "focus left the first row for something else")
-    press(.down)
-    assertFocus(terms, "Down did not reach Spaceflight Terms")
+    XCTAssertTrue(terms.hasFocus, "focus left the first row for something else")
     press(.select)
     XCTAssertEqual(terms.value as? String, "on", "Select did not turn Spaceflight Terms on")
     press(.down)
@@ -72,28 +57,32 @@ final class SettingsTests: XCTestCase {
     XCTAssertEqual(shelf.value as? String, "Full Screen", "Select did not step the Top Shelf row")
     XCTAssertEqual(terms.value as? String, "on", "the Top Shelf row changed Spaceflight Terms")
     press(.down)
+    assertFocus(helpRow, "Down did not reach the Help row")
+    press(.down)
     assertFocus(policyRow, "Down did not reach the Privacy Policy row")
     press(.down)
     XCTAssertTrue(policyRow.hasFocus, "focus left the last row for something else")
     _ = screens.eventually(upTo: 1) { false }
-    for (name, element) in [("Top Shelf", shelf), ("Spaceflight Terms", terms), ("Videos to Show", videos)] {
+    for (name, element) in [("Help", helpRow), ("Top Shelf", shelf), ("Spaceflight Terms", terms)] {
       press(.up)
       assertFocus(element, "Up did not return to \(name)")
     }
   }
 
-  private func stepTheChoicesAndSeeTheGalleryFollow() {
-    _ = screens.eventually(upTo: 1) { false }
+  private func openHelpAndComeBack() {
+    for element in [shelf, helpRow] {
+      press(.down)
+      assertFocus(element, "Down did not reach \(element)")
+    }
     press(.select)
-    XCTAssertTrue(screens.eventually(upTo: 5) { videos.value as? String == "Broadcasts and Posted Videos" }, "Select did not step the choice")
+    let page = screens.any("helpPage")
+    XCTAssertTrue(page.appears(within: 5), "Help did not open")
+    for line in page.staticTexts.allElementsBoundByIndex {
+      XCTAssertLessThanOrEqual(line.frame.maxY, 1020.5, "\(line.label) runs off the screen")
+    }
+    press(.menu)
+    assertFocus(helpRow, "Back did not return to the Help row")
     backToTheGallery()
-    XCTAssertTrue(screens.eventually(upTo: 5) { row() == (true, true) }, "the row does not follow the choice: \(row())")
-
-    openSettingsAgain()
-    press(.select)
-    XCTAssertTrue(screens.eventually(upTo: 5) { videos.value as? String == "Posted Videos" }, "Select did not step the choice")
-    backToTheGallery()
-    XCTAssertTrue(screens.eventually(upTo: 5) { row() == (false, true) }, "the row does not follow the choice: \(row())")
   }
 
   private func assertTheChoicesAreKeptAfterARelaunch() {
@@ -101,17 +90,13 @@ final class SettingsTests: XCTestCase {
     app.launchArguments = []
     app.launch()
     XCTAssertTrue(screens.gallery.appears(within: 15), "the Gallery did not appear")
-    XCTAssertTrue(app.buttons["sample-6"].appears(within: 10), "the posted video is not first after a restart")
-    XCTAssertFalse(app.buttons["sample-1"].exists, "a broadcast is in the row after a restart")
+    XCTAssertTrue(app.buttons["sample-1"].appears(within: 10), "the first still did not appear")
     XCTAssertTrue(screens.moveFocusAcrossTheTopBand(to: screens.settingsButton), "focus did not reach the gear")
     press(.select)
     XCTAssertTrue(screens.settings.appears(within: 10), "Settings did not open")
-    XCTAssertEqual(videos.value as? String, "Posted Videos", "the choice was not kept")
     XCTAssertEqual(terms.value as? String, "on", "Spaceflight Terms was not kept")
     XCTAssertEqual(shelf.value as? String, "Full Screen", "the Top Shelf row was not kept")
-    _ = screens.eventually(upTo: 1) { false }
-    press(.down)
-    assertFocus(terms, "Down did not reach Spaceflight Terms")
+    assertFocus(terms, "Settings did not start on Spaceflight Terms")
     press(.down)
     assertFocus(shelf, "Down did not reach the Top Shelf row")
     press(.select)

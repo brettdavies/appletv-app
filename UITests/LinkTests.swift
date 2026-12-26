@@ -94,7 +94,7 @@ final class LinkTests: XCTestCase {
     XCTAssertFalse(app.buttons["sample-6"].exists, "the page shows the hidden video")
     let count = app.descendants(matching: .any)["launchCount"]
     XCTAssertTrue(count.exists, "the page has no count line")
-    XCTAssertTrue(count.label.hasSuffix("Posted videos are off in Settings."), count.label)
+    XCTAssertTrue(count.label.hasSuffix("broadcasts"), count.label)
   }
 
   func testAVideoBeyondTheRowOpensAllVideosOnItAndBackReachesTheYearMenuThenTheGallery() async throws {

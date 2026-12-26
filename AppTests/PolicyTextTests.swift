@@ -10,6 +10,20 @@ final class PolicyTextTests: XCTestCase {
     return result
   }
 
+  func testAMarkMakesAHeadingOrABulletAndIsNotShown() throws {
+    let text = PolicyText.attributed("# One\n\n## Two\n\n- Three\nFour", size: 29, color: .white)
+    XCTAssertEqual(text.string, "One\nTwo\n•\tThree\nFour")
+    func attribute(_ key: NSAttributedString.Key, of words: String) -> Any? {
+      text.attribute(key, at: (text.string as NSString).range(of: words).location, effectiveRange: nil)
+    }
+    let sizes = try ["One", "Two", "Three"].map { try XCTUnwrap(attribute(.font, of: $0) as? UIFont).pointSize }
+    XCTAssertEqual(sizes, sizes.sorted(by: >))
+    XCTAssertEqual(attribute(.accessibilityTextHeadingLevel, of: "Two") as? Int, 2)
+    XCTAssertNil(attribute(.accessibilityTextHeadingLevel, of: "Three"))
+    let bullet = try XCTUnwrap(attribute(.paragraphStyle, of: "Three") as? NSParagraphStyle)
+    XCTAssertGreaterThan(bullet.headIndent, 0, "a bullet's second line starts under its mark")
+  }
+
   func testEachLineIsOneParagraphInOrderAndABlankLineStartsABlock() {
     let lines = PolicyText.lines(in: "ONE\n\nTwo\nThree\n\nFour")
     XCTAssertEqual(lines.map(\.text), ["ONE", "Two", "Three", "Four"])
@@ -36,7 +50,8 @@ final class PolicyTextTests: XCTestCase {
     let words: (String) -> [String] = { $0.split(whereSeparator: \.isWhitespace).map(String.init) }
     let text = PolicyText.attributed(PrivacyPolicy.text, size: 29, color: .white)
     XCTAssertGreaterThan(text.length, 2000)
-    XCTAssertEqual(words(text.string), words(PrivacyPolicy.text))
+    let marks: Set = ["#", "##", "-", "•"]
+    XCTAssertEqual(words(text.string).filter { !marks.contains($0) }, words(PrivacyPolicy.text).filter { !marks.contains($0) })
     XCTAssertFalse(text.string.contains("\n\n"))
   }
 

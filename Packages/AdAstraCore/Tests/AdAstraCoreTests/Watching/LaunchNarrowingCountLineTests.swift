@@ -11,12 +11,12 @@ final class LaunchNarrowingCountLineTests: XCTestCase {
     Build.page(catalog, filters: filters, choice).countLine
   }
 
-  func testBroadcastsAloneNameThePostedVideosThatAreOffInSettings() {
-    XCTAssertEqual(line(Build.fleet(), broadcasts), "7 recent broadcasts. Posted videos are off in Settings.")
+  func testBroadcastsAloneCountAsBroadcasts() {
+    XCTAssertEqual(line(Build.fleet(), broadcasts), "7 recent broadcasts")
   }
 
-  func testPostedVideosAloneNameTheBroadcastsThatAreOffInSettings() {
-    XCTAssertEqual(line(Build.fleet(), postedOnly), "1 recent posted video. Broadcasts are off in Settings.")
+  func testPostedVideosAloneCountAsPostedVideos() {
+    XCTAssertEqual(line(Build.fleet(), postedOnly), "1 recent posted video")
   }
 
   func testBothKindsCountAsVideos() {
@@ -26,14 +26,14 @@ final class LaunchNarrowingCountLineTests: XCTestCase {
   func testAYearMenuOffRecentDoesNotSayRecent() {
     let choice = LaunchChoice(year: .allYears)
 
-    XCTAssertEqual(line(Build.fleet(), broadcasts, choice), "9 broadcasts. Posted videos are off in Settings.")
+    XCTAssertEqual(line(Build.fleet(), broadcasts, choice), "9 broadcasts")
   }
 
   func testOneOfAKindIsSingular() {
     let one = Build.catalog([Build.broadcast("a", "2026-12-20T18:00:00Z"), Build.posted("b", "2026-12-21T18:00:00Z")])
 
-    XCTAssertEqual(line(one, broadcasts), "1 broadcast. Posted videos are off in Settings.")
-    XCTAssertEqual(line(one, postedOnly), "1 posted video. Broadcasts are off in Settings.")
+    XCTAssertEqual(line(one, broadcasts), "1 broadcast")
+    XCTAssertEqual(line(one, postedOnly), "1 posted video")
     XCTAssertEqual(line(Build.catalog([Build.broadcast("a", "2026-12-20T18:00:00Z")]), VideoFilters()), "1 broadcast")
   }
 
@@ -51,7 +51,7 @@ final class LaunchNarrowingCountLineTests: XCTestCase {
       Build.posted("b", "2026-12-21T18:00:00Z"),
     ])
 
-    XCTAssertEqual(line(catalog, postedOnly), "3 videos. Broadcasts are off in Settings.")
+    XCTAssertEqual(line(catalog, postedOnly), "3 videos")
   }
 
   func testARocketOrSiteCountsLaunchesWhateverTheChoice() {
@@ -67,6 +67,5 @@ final class LaunchNarrowingCountLineTests: XCTestCase {
     )
 
     XCTAssertEqual(page.countLine, page.countLabel)
-    XCTAssertFalse(page.countLine.contains("Settings"))
   }
 }
