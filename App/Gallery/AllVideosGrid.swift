@@ -34,7 +34,7 @@ struct AllVideosGrid: View {
     LazyVGrid(columns: columns, alignment: .leading, spacing: 36) {
       ForEach(groups) { group in
         Section {
-          ForEach(group.videos) { cell($0, reach: reach(of: $0, in: group.videos)) }
+          ForEach(group.videos) { cell($0) }
         } header: {
           Text(group.title)
             .typeStyle(.headline)
@@ -49,14 +49,7 @@ struct AllVideosGrid: View {
     .defaultFocus(focus, returnTarget, priority: .userInitiated)
   }
 
-  /// The last still of a short row takes focus for the empty places beside it, so that Down never passes the row by.
-  private func reach(of video: Video, in videos: [Video]) -> CGFloat {
-    guard video.id == videos.last?.id else { return Self.cellWidth }
-    let empty = (columns.count - videos.count % columns.count) % columns.count
-    return Self.cellWidth + CGFloat(empty) * (Self.cellWidth + Self.spacing)
-  }
-
-  private func cell(_ video: Video, reach: CGFloat) -> some View {
+  private func cell(_ video: Video) -> some View {
     let position = chosenPosition(video.id)
     return StillRowButton(
       item: StillRowItem(
@@ -68,9 +61,6 @@ struct AllVideosGrid: View {
       onSelect(video)
     }
     .focused(focus, equals: video.id)
-    .frame(width: reach, alignment: .leading)
-    .focusSection()
-    .frame(width: Self.cellWidth, alignment: .leading)
     .id(video.id)
     .onAppear { onAppearing(video.id) }
   }
