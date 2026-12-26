@@ -140,6 +140,7 @@ private struct TileButton: View {
 private struct TileButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
+      .pressDip(configuration.isPressed)
       .focusEffectDisabled()
   }
 }

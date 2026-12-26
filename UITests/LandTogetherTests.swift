@@ -18,7 +18,7 @@ final class LandTogetherTests: LaunchTogetherUITestCase {
   private func theControlsReadInOrder() async throws {
     openTheControls()
     let labels = [
-      "control-launchTogether": "Launch Together", "control-landing": "Landing",
+      "control-launchTogether": "Launch Together", "control-landing": "Go to Landing",
       "control-nextMoment": "Next Moment", "control-remove": "Remove",
     ]
     for (id, label) in labels {

@@ -10,13 +10,12 @@ public enum ControlButton: String, Sendable, Hashable, CaseIterable {
     switch self {
     case .launchTogether: "Launch Together"
     case .landTogether: "Land Together"
-    case .liftoff: "Liftoff"
-    case .landing: "Landing"
+    case .liftoff: "Go to Liftoff"
+    case .landing: "Go to Landing"
     case .nextMoment: "Next Moment"
     case .tryAgain: "Try Again"
     case .watchBroadcast, .watchLive: "Watch Live"
-    case .watchFromStart: "Watch from Start"
-    case .playFromStart: "Play from Start"
+    case .watchFromStart, .playFromStart: "Watch from Start"
     case .makeLarge: "Make Large"
     case .remove: "Remove"
     }

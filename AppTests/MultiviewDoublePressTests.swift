@@ -82,7 +82,7 @@ final class MultiviewDoublePressTests: XCTestCase {
       },
       Case(name: "Watch Live", button: .watchLive) { try await self.behind() },
       Case(name: "Watch from Start", button: .watchFromStart) { try await self.behind() },
-      Case(name: "Play from Start", button: .playFromStart) { try await self.recording(fails: false) },
+      Case(name: "Watch from Start, recorded", button: .playFromStart) { try await self.recording(fails: false) },
       Case(name: "Try Again", button: .tryAgain) { try await self.recording(fails: true) },
       Case(name: "Launch Together", button: .launchTogether) { try await self.together() },
       Case(name: "the other mode", button: .landTogether) { try await self.together(on: .launchTogether) },
