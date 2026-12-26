@@ -27,7 +27,7 @@ enum ShelfItems {
     // No expirationDate: the system captions a focused card that has one "N minutes Left" in place of its title.
     card.playAction = item.playLink.map { TVTopShelfAction(url: $0) }
     card.displayAction = TVTopShelfAction(url: item.selectLink)
-    setPicture(of: item, on: card)
+    setPicture(item.imageURL, on: card)
     return card
   }
 
@@ -41,12 +41,13 @@ enum ShelfItems {
     carousel.expirationDate = item.expiration
     carousel.playAction = item.playLink.map { TVTopShelfAction(url: $0) }
     carousel.displayAction = item.moreInfoLink == item.playLink ? nil : TVTopShelfAction(url: item.moreInfoLink)
-    setPicture(of: item, on: carousel)
+    carousel.previewVideoURL = item.clipURL
+    setPicture(item.imageURL ?? item.borrowedImageURL, on: carousel)
     return carousel
   }
 
-  private static func setPicture(of item: ShelfItem, on shown: TVTopShelfItem) {
-    let picture = item.imageURL ?? Bundle.main.url(forResource: "ShelfPicture", withExtension: "png")
+  private static func setPicture(_ url: URL?, on shown: TVTopShelfItem) {
+    let picture = url ?? Bundle.main.url(forResource: "ShelfPicture", withExtension: "png")
     shown.setImageURL(picture, for: .screenScale1x)
     shown.setImageURL(picture, for: .screenScale2x)
   }

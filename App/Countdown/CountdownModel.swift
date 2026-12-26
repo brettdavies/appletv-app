@@ -68,17 +68,10 @@ final class CountdownModel {
     return CountdownWords.promises(startsAutomatically: model.nextLaunch.startsAutomatically(now: now), hasBroadcast: hasBroadcast)
   }
 
-  var picture: Video? {
-    let pictured = catalog?.videos.filter { $0.images.wideOrSmall != nil } ?? []
-    if let own = pictured.filter({ $0.launchID == launchID }).max(by: { $0.date < $1.date }) { return own }
-    guard let rocket = entry?.rocket else { return nil }
-    let sameRocket = Set(catalog?.launches.filter { $0.rocket == rocket }.map(\.id) ?? [])
-    return pictured.filter { $0.state == .ended && $0.launchID.map(sameRocket.contains) == true }.max { $0.date < $1.date }
-  }
+  var picture: Video? { catalog.flatMap { LaunchPicture.video(for: launchID, in: $0) } }
 
   func pictureLine(for picture: Video) -> String? {
-    guard picture.launchID != launchID else { return nil }
-    return "Pictured: \(picture.shortName), \(GalleryRules.caption(for: picture, now: now, calendar: calendar))"
+    LaunchPicture.line(for: picture, launchID: launchID, now: now, calendar: calendar)
   }
 
   func start() {
