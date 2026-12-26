@@ -124,13 +124,29 @@ public enum ShelfPlan {
     let end = isDay ? calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: planned)) : planned
     let broadcast = catalog.videos.filter { $0.launchID == id }.max { $0.date < $1.date }
     let heading = "Next Launch, \(when)"
-    let item = ShelfItem(
+    let picture = LaunchPicture.video(for: id, in: catalog)
+    let borrowed = picture.flatMap { LaunchPicture.line(for: $0, launchID: id, now: now, calendar: calendar) }
+    let about = [broadcast.flatMap(summary(of:)), borrowed].compactMap(\.self).joined(separator: "\n")
+    var item = ShelfItem(
       identifier: "launch-\(id)", section: heading, contextTitle: heading, title: String(entry.title.prefix(titleLimit)),
-      imageURL: broadcast?.images.wide, expiration: (end ?? planned).addingTimeInterval(-clockOffset),
-      playLink: nil, moreInfoLink: more, summary: broadcast.flatMap(summary(of:)), creationDate: planned,
+      imageURL: borrowed == nil ? picture?.images.wideOrSmall : nil, expiration: (end ?? planned).addingTimeInterval(-clockOffset),
+      playLink: nil, moreInfoLink: more, summary: about.isEmpty ? nil : about, creationDate: planned,
       duration: nil
     )
+    item.borrowedImageURL = borrowed == nil ? nil : picture?.images.wideOrSmall
+    item.clipURL = countsDown(next.state(now: now, calendar: calendar), in: catalog, now: now) ? entry.countdownClipURL : nil
     return (id, item)
+  }
+
+  /// Close to liftoff the app's clock needs the launch's own file, which the shelf doesn't read; the clip's server does.
+  private static func countsDown(_ state: NextLaunch.State, in catalog: Catalog, now: Date) -> Bool {
+    switch state {
+    case .ticking, .comingUp: true
+    case let .clockOld(planned):
+      planned.timeIntervalSince(now) <= LaunchFile.countdownWindow
+        && StampFreshness.isFresh(catalog.generatedAt, within: NextLaunch.manifestLifetime, now: now)
+    default: false
+    }
   }
 
   private static func link(_ host: String, _ ids: String...) -> URL? {

@@ -114,4 +114,15 @@ final class CatalogLaunchDecodingTests: XCTestCase {
     XCTAssertEqual(catalog.launches.map(\.landings), Array(repeating: ["Booster Catch"], count: 6))
     XCTAssertEqual(catalog.videos.map(\.id), ["v1", "v2"])
   }
+
+  func testACountdownClipFromAnotherHostOrOfAnotherTypeIsDroppedAndTheLaunchStays() throws {
+    let good = "\(Build.serverRoot)/shelf/a.m3u8"
+    let launches: [[String: Any]] = [
+      ["id": "a", "title": "T", "countdownClipUrl": good],
+      ["id": "b", "title": "T", "countdownClipUrl": "https://other.example.com/b.m3u8"],
+      ["id": "c", "title": "T", "countdownClipUrl": 7],
+    ]
+    let catalog = try CatalogDecoder(hosts: Build.hosts()).decode(Build.manifest(launches: launches))
+    XCTAssertEqual(catalog.launches.map(\.countdownClipURL), [URL(string: good), nil, nil])
+  }
 }

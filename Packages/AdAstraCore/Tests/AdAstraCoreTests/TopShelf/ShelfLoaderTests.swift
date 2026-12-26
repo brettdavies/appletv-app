@@ -7,12 +7,22 @@ final class ShelfLoaderTests: XCTestCase {
 
   private let time = ManualTime(now: ShelfFixture.now)
   private let fetcher = StubFetcher()
+  private let savedFile = FileManager.default.temporaryDirectory.appending(path: "shelf-\(UUID().uuidString).json")
+
+  override func tearDown() {
+    try? FileManager.default.removeItem(at: savedFile)
+    super.tearDown()
+  }
+
   private func location() throws -> CatalogLocation {
     try CatalogLocation(address: "https://data.example.org/v1/catalog.json")
   }
 
   private func loader() throws -> ShelfLoader {
-    try ShelfLoader(location: location(), isDebug: false, fetcher: fetcher, time: time, calendar: NextFixture.calendar())
+    try ShelfLoader(
+      location: location(), isDebug: false, fetcher: fetcher, time: time, calendar: NextFixture.calendar(),
+      savedFile: savedFile
+    )
   }
 
   private func manifest(live: [String] = [], recordings: [String] = []) -> Data {
@@ -70,6 +80,18 @@ final class ShelfLoaderTests: XCTestCase {
     fetcher.reply(.failure(URLError(.notConnectedToInternet)))
     let items = try await loader().load()
     XCTAssertEqual(items, [])
+  }
+
+  func testTheLastGoodListStandsInForAFailedOne() async throws {
+    fetcher.reply(.file(manifest(live: ["a"], recordings: ["old"])))
+    _ = try await loader().load()
+    fetcher.reply(.failure(URLError(.timedOut)))
+    let soon = try await loader().load()
+    XCTAssertEqual(soon.map(\.identifier), ["live-a", "video-old"])
+    time.set(now: ShelfFixture.now.addingTimeInterval(3600))
+    fetcher.reply(.failure(URLError(.timedOut)))
+    let later = try await loader().load()
+    XCTAssertEqual(later.map(\.identifier), ["video-old"], "an old list still claimed something is live")
   }
 
   func testAnEmptyCatalogGivesNothing() async throws {
