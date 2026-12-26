@@ -18,10 +18,24 @@ final class CountdownDrawTests: ImageStoreTestCase {
     }
   }
 
-  private func draw(isResting: Bool, size: DynamicTypeSize = .large) throws -> Drawing {
+  /// The empty columns between the glyphs of one line.
+  private func gaps(in drawing: Drawing, rows: Range<Int>) -> [Int] {
+    let ink = IndexSet((0 ..< drawing.width).filter { x in rows.contains { drawing.pixels[$0 * drawing.width + x] > 90 } })
+    let glyphs = Array(ink.rangeView)
+    return zip(glyphs, glyphs.dropFirst()).map { $1.lowerBound - $0.upperBound }
+  }
+
+  func testTheSpaceAfterANarrowDigitIsNoWiderThanBetweenTheOthers() throws {
+    let drawing = try draw(isResting: false, remaining: 5425)
+    let gaps = gaps(in: drawing, rows: drawing.lines[1].rows)
+    XCTAssertEqual(gaps.count, 6, "1:30:25 is seven glyphs")
+    XCTAssertLessThan(try Double(XCTUnwrap(gaps.max())), try 1.6 * Double(XCTUnwrap(gaps.min())), "\(gaps)")
+  }
+
+  private func draw(isResting: Bool, size: DynamicTypeSize = .large, remaining: Double = 18729) throws -> Drawing {
     let now = Date(timeIntervalSince1970: 1_798_056_000)
     let words = CountdownWords.make(
-      for: .ticking(remaining: 18729, planned: now), plannedLine: "Planned", now: now, calendar: .autoupdatingCurrent
+      for: .ticking(remaining: remaining, planned: now), plannedLine: "Planned", now: now, calendar: .autoupdatingCurrent
     )
     let view = CountdownClock(words: words, isResting: isResting)
       .frame(width: 1300, height: 700, alignment: .leading).padding(.leading, 80).background(.black).dynamicTypeSize(size)

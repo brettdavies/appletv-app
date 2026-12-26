@@ -9,6 +9,7 @@ struct StillCard: View {
   let progress: Double?
   var width: CGFloat = 320
   var titleLines = 2
+  var kindLines = 1
   var isDimmed = false
   var isChosen = false
 
@@ -93,7 +94,7 @@ struct StillCard: View {
       if !kind.isEmpty {
         Text(kind)
           .typeStyle(.captionSmall)
-          .lineLimit(1)
+          .lineLimit(kindLines)
       }
     }
     .foregroundStyle(color)

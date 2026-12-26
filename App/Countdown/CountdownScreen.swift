@@ -85,6 +85,15 @@ private struct CountdownContent: View {
           .foregroundStyle(Palette.coolWhite)
           .accessibilityAddTraits(.isHeader)
           .accessibilityIdentifier("countdownName")
+        if let line = countdown.plainLine {
+          Text(line)
+            .typeStyle(.callout)
+            .lineLimit(3)
+            .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+            .accessibilityIdentifier("countdownPlainLine")
+        }
         CountdownClock(words: countdown.words, isResting: false)
         ForEach(countdown.promises, id: \.self) { line in
           Text(line)

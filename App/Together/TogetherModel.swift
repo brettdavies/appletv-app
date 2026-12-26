@@ -22,6 +22,8 @@ final class TogetherModel {
   var choice = LaunchChoice()
   private(set) var mode: TogetherMode
   private(set) var choices = TogetherChoices()
+  /// What the last change of kind took out of the list, until the list changes again.
+  private(set) var removedLine: String?
   @ObservationIgnored var hasStarted = false
   let playerReturn: MultiviewModel.PlayerReturn?
   @ObservationIgnored private var files = LaunchFileRequests()
@@ -54,11 +56,16 @@ final class TogetherModel {
   /// Lines Land Together up on `kind`, and keeps the chosen launches that have it. Says how many it took out.
   func change(to kind: LandingKind, in catalog: Catalog?) -> Int {
     mode = .land(kind)
-    return catalog.map { choices.drop(notOffering: kind, in: $0) } ?? 0
+    let removed = catalog.map { choices.drop(notOffering: kind, in: $0) } ?? 0
+    removedLine = TogetherWords.removedAnnouncement(count: removed, kind: kind)
+    return removed
   }
 
   @discardableResult
-  func press(_ id: String) -> TogetherChoices.Answer { choices.press(id) }
+  func press(_ id: String) -> TogetherChoices.Answer {
+    removedLine = nil
+    return choices.press(id)
+  }
 
   /// Asks for the launch files of what Start plays, and for no others.
   func sync(_ plan: TogetherPlan, in catalog: Catalog?, store: LaunchStore) {

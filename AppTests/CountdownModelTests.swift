@@ -78,6 +78,7 @@ final class CountdownModelTests: XCTestCase {
     let bed = try await open([("a", 3 * 86400)], videos: [Feed.broadcast("show", of: "a", state: "upcoming")])
 
     XCTAssertEqual(bed.countdown.promises, ["The broadcast starts here automatically."])
+    XCTAssertEqual(bed.countdown.plainLine, "About show.")
   }
 
   func testWithNoPictureOfItsOwnItShowsTheNewestPastLaunchOfTheSameRocketAndSaysWhichItIs() async throws {
