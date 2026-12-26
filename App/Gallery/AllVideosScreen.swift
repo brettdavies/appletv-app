@@ -25,7 +25,7 @@ struct AllVideosScreen: View {
     let services = model.services
     let page = services.launchPage(model.launchChoice, at: services.time.now, calendar: .autoupdatingCurrent)
     let held = focus.flatMap { id in page.videos.contains { $0.id == id } ? id : nil }
-    _pendingFocus = State(initialValue: held)
+    _pendingFocus = State(initialValue: held ?? (focus == LaunchMenus.searchID ? nil : page.videos.first?.id))
     _returnTarget = State(initialValue: held)
     _lastStill = State(initialValue: held)
     _lastMenu = State(initialValue: focus == LaunchMenus.searchID ? focus : nil)
