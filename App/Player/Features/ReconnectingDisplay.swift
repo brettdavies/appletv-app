@@ -10,7 +10,7 @@ final class ReconnectingDisplay {
 
   var mode = Mode.hidden
   var title = ""
-  var leaveLabel = "Go to Gallery"
+  var leaveLabel = "Go Back"
   var lostAt = Date.distantPast
   var secondsDown = 0.0
   var swaps = 0
