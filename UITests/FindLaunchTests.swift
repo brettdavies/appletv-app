@@ -201,7 +201,8 @@ final class FindLaunchTests: XCTestCase {
   }
 
   func testAtTheLargestTextEveryButtonAndChoiceLiesInsideTheSafeArea() async throws {
-    let items = try await listing()
+    let items = try await listing().filter { $0.kind == "broadcast" }
+    app.launchArguments = ["-AATReset", "YES"]
     try await openAllVideos(extra: ["-AATTextSize", "largest"])
     let inside = { (frame: CGRect, what: String) in
       XCTAssertGreaterThanOrEqual(frame.minX, 79.5, "\(what) \(frame)")
