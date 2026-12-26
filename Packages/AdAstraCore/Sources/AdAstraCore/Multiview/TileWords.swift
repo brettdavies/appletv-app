@@ -74,6 +74,11 @@ public enum TileWords {
     "\(isLive(title)) Press \(press.rawValue) to \(canAdd ? "add" : "see") it."
   }
 
+  /// A heads-up for a line with no room for all of it.
+  public static func short(_ headsUp: String) -> String {
+    headsUp.replacingOccurrences(of: " in about ", with: " in ")
+  }
+
   public static func controlsFor(_ title: String) -> String { "Controls are for \(title)." }
 
   public static func progress(position: Double, duration: Double?) -> String? {

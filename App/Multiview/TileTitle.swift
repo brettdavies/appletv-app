@@ -28,7 +28,11 @@ struct TileTitle: View {
         HStack(spacing: 12) {
           speaker
           if tile.behind == nil { LiveBadge().fixedSize() }
-          Text(headsUp).typeStyle(.caption).lineLimit(1).truncationMode(.tail)
+          ViewThatFits(in: .horizontal) {
+            Text(headsUp)
+            Text(TileWords.short(headsUp)).minimumScaleFactor(0.8)
+          }
+          .typeStyle(.caption).lineLimit(1).truncationMode(.tail)
         }
       } else {
         FittedTitle(tile.video.shortName, limit: usable - speakerWidth, scale: .caption) {

@@ -67,6 +67,7 @@ final class TileLayoutHintTests: XCTestCase {
       let line = TileLayout.moreLine(forPictures: 4, strip: strip)
       XCTAssertEqual(free.y + free.height / 2, line.y + line.height / 2, accuracy: 1e-9, "it sits on the more line's row")
       XCTAssertEqual(beside.y, free.y)
+      XCTAssertLessThan(beside.x + 400, line.x, "strip \(strip): Full Screen runs into the more line")
       let others = frames.flatMap { [$0.outline, $0.title] } + narrowedTitles(4, strip: strip, mode: nil)
       for place in [free, beside] {
         for other in others { XCTAssertFalse(place.intersects(other), "strip \(strip): \(place) touches \(other)") }
