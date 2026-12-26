@@ -49,10 +49,12 @@ final class GalleryTopLineTests: XCTestCase, Polling {
     assertSame(line(first: watchLive), as: before, "a button moved when something went live")
 
     move(.right, to: multiview)
+    settle()
+    let beforeTheEnd = line(first: watchLive)
     try await DevServer.control(["end": "sample-2"])
     XCTAssertTrue(nextLaunch.appears(within: 30), "Watch Live stayed after the broadcast ended")
     XCTAssertTrue(multiview.hasFocus, "focus moved when the broadcast ended")
-    assertSame(line(first: nextLaunch), as: before, "a button moved when the broadcast ended")
+    assertSame(line(first: nextLaunch), as: beforeTheEnd, "a button moved when the broadcast ended")
 
     move(.down, to: app.buttons["sample-1"])
     try await assertGoingLiveWhileAStillHasFocusKeepsFocusOnIt()

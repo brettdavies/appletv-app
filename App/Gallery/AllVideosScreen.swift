@@ -2,8 +2,7 @@ import AdAstraCore
 import SwiftUI
 
 struct AllVideosScreen: View {
-  /// The notice's focus area spans the page and overlaps the menus, so that Up and Right from any of them reach it.
-  private static let noticeReach: CGFloat = 205
+  private static let noticeID = LaunchMenus.idPrefix + "live"
 
   let model: AppModel
 
@@ -57,7 +56,8 @@ struct AllVideosScreen: View {
           page: page, isDimmed: isDimmed, notice: TroubleRules.notice(for: state, filters: filters, now: now),
           focus: $focused, choose: { choose($0, now: now, calendar: calendar) },
           chooseVideos: { choose(videos: $0, from: page.choice, now: now, calendar: calendar) },
-          onNoticeButton: { await services.perform($0) }, onSearch: { model.handle(.search) }
+          onNoticeButton: { await services.perform($0) }, onSearch: { model.handle(.search) },
+          onRightOfSearch: { if showsNotice(live) { focused = Self.noticeID } }
         )
         AllVideosGrid(
           groups: groups, isDimmed: isDimmed, now: now, calendar: calendar, places: services.savedPlaces,
@@ -153,12 +153,16 @@ struct AllVideosScreen: View {
     focused = LaunchMenus.yearID
   }
 
+  private func showsNotice(_ live: [Video]) -> Bool { !live.isEmpty && (words.isShowing || atTop) }
+
+  /// As wide as the page, so that Up from any menu reaches it.
   @ViewBuilder private func liveNotice(_ live: [Video]) -> some View {
-    if !live.isEmpty, words.isShowing || atTop {
+    if showsNotice(live) {
       WatchLiveNotice(live: live, showsWords: words.isShowing, model: model)
+        .focused($focused, equals: Self.noticeID)
         .padding(.top, 60)
         .padding(.trailing, StillRow.margin)
-        .frame(maxWidth: .infinity, minHeight: Self.noticeReach, alignment: .topTrailing)
+        .frame(maxWidth: .infinity, alignment: .trailing)
         .focusSection()
     }
   }

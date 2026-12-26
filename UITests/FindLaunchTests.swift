@@ -213,10 +213,11 @@ final class FindLaunchTests: XCTestCase {
       XCTAssertTrue(item(id).exists, "\(id) is missing")
       XCTAssertGreaterThan(item(id).frame.minY, item("launchCount").frame.maxY - 1, "\(id) is not under the title")
     }
+    XCTAssertEqual(item("allVideosSearch").frame.minY, item("menu-rocket").frame.minY, accuracy: 1, "Search is on a line of its own")
     press(.up)
     XCTAssertTrue(eventually(5) { self.isFocused("menu-rocket") }, "Up did not reach the first menu")
     for id in ["menu-rocket", "menu-site", "menu-year", "menu-videos"] {
-      for _ in 0 ..< 3 where !isFocused(id) { press(.right) }
+      if !isFocused(id) { press(.right) }
       XCTAssertTrue(eventually(5) { self.isFocused(id) }, "\(id) has no focus")
       inside(item(id).frame, id)
       press(.select)
@@ -227,7 +228,8 @@ final class FindLaunchTests: XCTestCase {
       XCTAssertTrue(first.vanishes(within: 5), "\(id) did not close")
       XCTAssertTrue(eventually(5) { self.isFocused(id) }, "focus did not return to \(id)")
     }
-    for _ in 0 ..< 3 where !isFocused("menu-year") { press(.left) }
+    press(.left)
+    XCTAssertTrue(eventually(5) { self.isFocused("menu-year") }, "Left did not return to the Year menu")
     choose(String(yearTwoBack), in: "menu-year")
     let ids = newest(in: yearTwoBack, of: items).prefix(4).map(\.id)
     XCTAssertEqual(ids.count, 4, "fewer than four videos in the year")

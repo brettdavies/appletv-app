@@ -16,6 +16,8 @@ struct LaunchMenus: View {
   var chooseKind: (LandingKind) -> Void = { _ in }
   var chooseVideos: (VideoFilters) -> Void = { _ in }
   var onSearch: (() -> Void)?
+  var onRightOfSearch: () -> Void = {}
+  @Environment(\.dynamicTypeSize) private var textSize
 
   static func shownIDs(on page: LaunchPage) -> [String] {
     (page.showsKindMenu ? [kindID] : []) + (page.rockets.isEmpty ? [] : [rocketID]) + (page.sites.isEmpty ? [] : [siteID]) + (page.showsYearMenu ? [yearID] : [])
@@ -44,11 +46,12 @@ struct LaunchMenus: View {
     Button(action: action) {
       HStack(spacing: 14) {
         Image(systemName: "magnifyingglass")
-        Text("Search")
+        if !textSize.isAccessibilitySize { Text("Search") }
       }
     }
     .buttonStyle(.capsuleGlass)
     .focused(focus, equals: Self.searchID)
+    .onMoveCommand { if $0 == .right { onRightOfSearch() } }
     .accessibilityLabel("Search")
     .accessibilityIdentifier("allVideosSearch")
   }
